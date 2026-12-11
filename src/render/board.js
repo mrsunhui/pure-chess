@@ -11,7 +11,7 @@ const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const margin = Math.max(16, Math.round(width * 0.045));
-  const actionHeight = 48;
+  const actionHeight = 44;
   const actionGap = 22;
   const groupExtra = actionHeight + actionGap;
   const available = Math.max(220, height - safeTop - safeBottom - groupExtra - 24);
@@ -20,7 +20,7 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const groupHeight = boardSize + groupExtra;
   const boardY = Math.max(safeTop + 56, (height - safeBottom - groupHeight) / 2);
   const square = boardSize / 8;
-  const barWidth = Math.min(boardSize - 24, 320);
+  const barWidth = Math.min(boardSize - 24, 300);
   const barX = (width - barWidth) / 2;
   const actionY = boardY + boardSize + actionGap;
   const half = barWidth / 2;
@@ -299,7 +299,7 @@ function drawLegalMoves(ctx, layout, legal) {
 
 function drawCoordinates(ctx, layout) {
   const { x, y, square } = layout.board;
-  font(ctx, 500, 9, FONT.sans);
+  font(ctx, 500, square < 40 ? 10 : 9, FONT.sans);
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   for (let file = 0; file < 8; file += 1) {
@@ -516,6 +516,7 @@ function drawThinking(ctx, layout, now) {
 function drawTerminal(ctx, layout, terminal) {
   const { x, y, w: cardWidth, h: cardHeight } = terminalCardRect(layout);
   const center = x + cardWidth / 2;
+  const compact = cardWidth < 260;
   const isError = terminal.kind === 'error';
   const win = terminal.kind === 'checkmate' && terminal.subtitle === '你获胜了';
   const loss = terminal.kind === 'checkmate' && terminal.subtitle === '你输了';
@@ -531,7 +532,7 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = THEME.ink;
-  font(ctx, 900, isError ? 28 : 34, FONT.display);
+  font(ctx, 900, isError ? (compact ? 26 : 28) : (compact ? 31 : 34), FONT.display);
   ctx.fillText(terminal.title, center, y + 40);
 
   ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
@@ -550,9 +551,9 @@ function drawBar(ctx, layout, view) {
   const undoEnabled = view.match.canUndo;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(40, 34, 27, 0.14)';
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 5;
+  ctx.shadowColor = 'rgba(40, 34, 27, 0.10)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 3;
   ctx.fillStyle = THEME.paper;
   ctx.fillRect(x, y, w, h);
   ctx.restore();
@@ -575,14 +576,14 @@ function drawBar(ctx, layout, view) {
 
   ctx.strokeStyle = 'rgba(42, 39, 35, 0.19)';
   ctx.beginPath();
-  ctx.moveTo(x + w / 2 + 0.5, y + 10);
-  ctx.lineTo(x + w / 2 + 0.5, y + h - 10);
+  ctx.moveTo(x + w / 2 + 0.5, y + 8);
+  ctx.lineTo(x + w / 2 + 0.5, y + h - 8);
   ctx.stroke();
 
   ctx.strokeStyle = 'rgba(255, 252, 245, 0.58)';
   ctx.beginPath();
-  ctx.moveTo(x + w / 2 + 1.5, y + 10);
-  ctx.lineTo(x + w / 2 + 1.5, y + h - 10);
+  ctx.moveTo(x + w / 2 + 1.5, y + 8);
+  ctx.lineTo(x + w / 2 + 1.5, y + h - 8);
   ctx.stroke();
 
   ctx.textAlign = 'center';
@@ -596,7 +597,7 @@ function drawBar(ctx, layout, view) {
     ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
   } else {
     ctx.save();
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.40;
     ctx.fillStyle = THEME.ink;
     ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
     ctx.restore();

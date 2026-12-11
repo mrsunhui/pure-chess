@@ -63,10 +63,15 @@
 ## 底栏字体对比
 
 `compare-footer-font.png`：宋体 15 / Sans 14 / Sans 15，常态与确认态。
-最终采用一条悬浮在棋盘下方的**双区操作条**；`compare-longbar.png` 是两枚独立按钮 vs 长操作条的对比。中间接缝和半区按压反馈已加强。
+最终采用一条 300×44 的悬浮双区操作条；`compare-longbar.png` 是两枚独立按钮 vs 长操作条的对比。中间接缝和半区按压反馈已加强。
 
 
 ## 纸面质感
 
 `compare-texture.png`：之前纯色纸面 vs 现在纸纤维 + 径向光池 + 棋盘内沿高光 + 底线渐变。
 纤维是确定性绘制，缓存在静态层，不增加每帧成本。
+
+
+## 小屏终局
+
+`terminal-small-win.png` / `terminal-small-error.png`：320px 下卡片 240×108，将死标题 31px、异常标题 26px。
