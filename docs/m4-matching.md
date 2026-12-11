@@ -32,7 +32,7 @@ movetime = 1200ms（安全上限）
 analyzeMs = 1200ms
 ```
 
-`depth=8`、`movetime=1200ms` 是安全上限；AI 搜索和 CPL 分析用同一个固定深度，减少深度差。
+`depth=8`、`movetime=1200ms` 是安全上限；AI 搜索和 CPL 分析用同一个固定深度，减少深度差。微信端会按设备 benchmark 降到 depth 6/7（同改分析深度）。
 
 | level | Skill | 温度 | 最大损失 | 失误概率 |
 |---|---|---|---|---|

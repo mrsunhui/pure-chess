@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { FIRST_REPLY_BOOK } from './openings.js';
+import { FIRST_REPLY_BOOK, SECOND_REPLY_BOOK } from './openings.js';
 import { profileForLevel } from './level.js';
 
 /**
@@ -21,6 +21,7 @@ export class HumanEngine {
     this.name = engine.name || 'stockfish';
     this.rng = rng;
     this.level = level;
+    this.depthOverride = null;
     this.profile = profileForLevel(level);
     this.lastEval = null;
     this.engine.setOption?.('Skill Level', this.profile.skill);
@@ -30,13 +31,26 @@ export class HumanEngine {
   setLevel(level) {
     this.level = level;
     this.profile = profileForLevel(level);
+    if (this.depthOverride) this.profile.depth = this.depthOverride;
     this.engine.setOption?.('Skill Level', this.profile.skill);
+  }
+
+  /** 低端设备降低固定深度；CPL 分析与 AI 搜索同步使用。 */
+  setDepth(depth) {
+    const value = Math.max(4, Math.min(12, Math.round(Number(depth) || 8)));
+    this.depthOverride = value;
+    this.profile.depth = value;
   }
 
   /** AI 第一手的小开局库；返回 null 表示交给引擎。 */
   _bookMove(fen, context) {
-    if (context?.ply !== 1 || !context.lastMove?.to) return null;
-    const options = FIRST_REPLY_BOOK[context.lastMove.to];
+    let options = null;
+    if (context?.ply === 1 && context.lastMove?.to) {
+      options = FIRST_REPLY_BOOK[context.lastMove.to];
+    } else if (context?.ply === 3) {
+      const key = (context.history || []).join(' ');
+      options = SECOND_REPLY_BOOK[key];
+    }
     if (!options || options.length === 0) return null;
 
     const chess = new Chess(fen);
@@ -124,6 +138,10 @@ export class HumanEngine {
     } catch {
       return null;
     }
+  }
+
+  cancel() {
+    this.engine.cancel?.();
   }
 
   dispose() {

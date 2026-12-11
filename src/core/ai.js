@@ -193,6 +193,12 @@ export class LocalEngine {
    * @param {string} fen
    * @returns {Promise<{from:string,to:string,promotion?:string}|null>}
    */
+  setLevel(level) {
+    const l = Math.max(1, Math.min(10, Number(level) || 4));
+    this.skill = 0.2 + (l - 1) * 0.07;
+    this.timeMs = 400 + l * 30;
+  }
+
   async chooseMove(fen) {
     // 让出一帧，避免在 AI 刚接手时同步阻塞渲染。
     await new Promise((resolve) => setTimeout(resolve, 0));

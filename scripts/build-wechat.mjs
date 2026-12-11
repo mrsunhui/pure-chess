@@ -9,8 +9,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'wechat/dist/game.js');
 
 await mkdir(resolve(ROOT, 'wechat/dist'), { recursive: true });
+await mkdir(resolve(ROOT, 'wechat/audio'), { recursive: true });
 await mkdir(resolve(ROOT, 'wechat/workers'), { recursive: true });
 
+await cp(resolve(ROOT, 'assets/audio/click.wav'), resolve(ROOT, 'wechat/audio/click.wav'));
 const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
 const debug = process.env.PURE_CHESS_DEBUG === '1';
 if (hasEngine) {

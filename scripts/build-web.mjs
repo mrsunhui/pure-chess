@@ -31,6 +31,9 @@ await cp(resolve(ROOT, 'index.html'), resolve(DIST, 'index.html'));
 if (existsSync(resolve(ROOT, 'public/engine'))) {
   await cp(resolve(ROOT, 'public/engine'), resolve(DIST, 'engine'), { recursive: true });
 }
+if (existsSync(resolve(ROOT, 'assets/audio'))) {
+  await cp(resolve(ROOT, 'assets/audio'), resolve(DIST, 'audio'), { recursive: true });
+}
 
 const js = await stat(resolve(DIST, 'app.js'));
 const css = await stat(resolve(DIST, 'app.css'));

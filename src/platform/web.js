@@ -22,6 +22,14 @@ function readSafeArea() {
 
 export function createWebPlatform(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
+  let moveAudio = null;
+  try {
+    moveAudio = new Audio('audio/click.wav');
+    moveAudio.preload = 'auto';
+    moveAudio.volume = 0.32;
+  } catch {
+    moveAudio = null;
+  }
   let tapHandler = null;
   let resizeHandler = null;
   let hideHandler = null;
@@ -118,6 +126,16 @@ export function createWebPlatform(canvas) {
     requestFrame: (callback) => window.requestAnimationFrame(callback),
     now: () => performance.now(),
     storage,
+    playSound: () => {
+      if (!moveAudio) return;
+      try {
+        moveAudio.currentTime = 0;
+        const promise = moveAudio.play();
+        if (promise && typeof promise.catch === 'function') promise.catch(() => {});
+      } catch {
+        /* ignore */
+      }
+    },
     vibrate: () => {
       try {
         navigator.vibrate?.(8);

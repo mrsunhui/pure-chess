@@ -23,6 +23,15 @@ export function createWechatPlatform(wxApi = wx) {
   let viewport = readInfo();
   const canvas = wxApi.createCanvas();
   const ctx = canvas.getContext('2d');
+  let moveAudio = null;
+  try {
+    moveAudio = wxApi.createInnerAudioContext();
+    moveAudio.src = 'audio/click.wav';
+    moveAudio.volume = 0.35;
+    moveAudio.obeyMuteSwitch = true;
+  } catch {
+    moveAudio = null;
+  }
 
   const applySize = () => {
     canvas.width = Math.round(viewport.width * viewport.dpr);
@@ -106,6 +115,15 @@ export function createWechatPlatform(wxApi = wx) {
     requestFrame: frame,
     now: () => Date.now(),
     storage,
+    playSound: () => {
+      if (!moveAudio) return;
+      try {
+        moveAudio.stop();
+        moveAudio.play();
+      } catch {
+        /* ignore */
+      }
+    },
     vibrate: () => {
       try {
         wxApi.vibrateShort?.({ type: 'light' });

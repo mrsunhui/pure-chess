@@ -154,12 +154,21 @@ try {
   await waitForPlayerTurn(page);
   s = await state(page);
   check(s.ply === 2, '重开后可以继续对弈');
+  await page.evaluate(() => {
+    const app = window.__pureChess;
+    app.cplSamples = [100, 200];
+    app.lastPairHadSample = true;
+    app._persist();
+  });
 
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__pureChess && window.__pureChess.layout);
   await page.waitForTimeout(250);
   s = await state(page);
   check(s.ply === 2 && s.phase === 'player', '刷新后从本地存档恢复对局');
+  check(s.acpl === 150, '刷新后 CPL 样本一起恢复');
+  const restoredFlag = await page.evaluate(() => window.__pureChess.lastPairHadSample);
+  check(restoredFlag === true, '刷新后悔棋样本标记一起恢复');
   await page.screenshot({ path: resolve(QA, '07-restored.png') });
 
   check(errors.length === 0, `无页面脚本错误（${errors.join(' | ') || '0'}）`);

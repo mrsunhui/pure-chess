@@ -85,6 +85,20 @@ function wrapWorker(rawWorker) {
   };
 }
 
+function chooseDepth(wxApi) {
+  try {
+    const info = wxApi.getDeviceInfo ? wxApi.getDeviceInfo() : wxApi.getSystemInfoSync();
+    const bench = Number(info && info.benchmarkLevel);
+    if (Number.isFinite(bench) && bench > 0) {
+      if (bench < 10) return 6;
+      if (bench < 20) return 7;
+    }
+  } catch {
+    /* ignore */
+  }
+  return 8;
+}
+
 function createEngine(wxApi) {
   const hasEngine = typeof __STOCKFISH__ !== 'undefined' ? __STOCKFISH__ : false;
   const local = new LocalEngine();
@@ -107,7 +121,9 @@ function createEngine(wxApi) {
       uci.warmup();
       deferred.upgrade(async () => {
         await uci.init();
-        return new FallbackEngine(new HumanEngine(uci), local);
+        const human = new HumanEngine(uci);
+        human.setDepth(chooseDepth(wxApi));
+        return new FallbackEngine(human, local);
       });
     } catch {
       /* 保持本地陪练 */

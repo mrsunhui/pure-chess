@@ -65,3 +65,48 @@ test('UCI 搜索支持固定 depth', async () => {
   });
   assert.ok(worker.sent.includes('go depth 8 movetime 1200'));
 });
+
+class SlowWorker {
+  constructor() {
+    this.listeners = [];
+    this.sent = [];
+  }
+
+  addEventListener(type, callback) {
+    if (type === 'message') this.listeners.push(callback);
+  }
+
+  emit(data) {
+    for (const listener of this.listeners) listener({ data });
+  }
+
+  postMessage(command) {
+    this.sent.push(command);
+    if (command === 'uci') queueMicrotask(() => this.emit('uciok'));
+    if (command === 'isready') queueMicrotask(() => this.emit('readyok'));
+    if (command.startsWith('go ')) {
+      setTimeout(() => this.emit('info depth 8 score cp 20 pv e2e4'), 20);
+      setTimeout(() => this.emit('bestmove e2e4'), 80);
+    }
+    if (command === 'stop') {
+      setTimeout(() => this.emit('bestmove e2e4'), 0);
+    }
+  }
+
+  terminate() {}
+}
+
+test('UCI 搜索可被 cancel，并发送 stop', async () => {
+  const worker = new SlowWorker();
+  const engine = new UciEngine(worker, { movetime: 1000 });
+  const search = engine.search('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', {
+    movetime: 1000,
+    multipv: 1,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  engine.cancel();
+  const result = await search;
+  assert.ok(worker.sent.includes('stop'));
+  assert.equal(result.move.from, 'e2');
+  engine.dispose();
+});

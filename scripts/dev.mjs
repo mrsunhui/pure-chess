@@ -15,6 +15,9 @@ await cp(resolve(ROOT, 'index.html'), resolve(DIST, 'index.html'));
 if (existsSync(resolve(ROOT, 'public/engine'))) {
   await cp(resolve(ROOT, 'public/engine'), resolve(DIST, 'engine'), { recursive: true });
 }
+if (existsSync(resolve(ROOT, 'assets/audio'))) {
+  await cp(resolve(ROOT, 'assets/audio'), resolve(DIST, 'audio'), { recursive: true });
+}
 
 const ctx = await context({
   absWorkingDir: ROOT,

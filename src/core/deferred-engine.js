@@ -44,6 +44,11 @@ export class DeferredEngine {
     return this.active.chooseMove(fen, context);
   }
 
+  cancel() {
+    this.active.cancel?.();
+    this.fallback.cancel?.();
+  }
+
   analyzePosition(fen) {
     if (typeof this.active.analyzePosition !== 'function') return Promise.resolve(null);
     return this.active.analyzePosition(fen);

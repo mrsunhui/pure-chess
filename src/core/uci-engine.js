@@ -27,6 +27,7 @@ export class UciEngine {
     this.buffer = [];
     this.candidates = new Map();
     this.currentMultipv = null;
+    this.generation = 0;
     this.ready = false;
     this._onMessage = this._onMessage.bind(this);
     this._onError = this._onError.bind(this);
@@ -103,13 +104,17 @@ export class UciEngine {
    * @returns {Promise<{move:{from:string,to:string,promotion?:string},candidates:Array}|null>}
    */
   search(fen, { movetime = this.movetime, multipv = 1, depth = null } = {}) {
-    const task = () => this._search(fen, movetime, multipv, depth);
+    const generation = this.generation;
+    const task = () => generation !== this.generation
+      ? null
+      : this._search(fen, movetime, multipv, depth, generation);
     this.queue = this.queue.then(task, task);
     return this.queue;
   }
 
-  async _search(fen, movetime, multipv, depth) {
+  async _search(fen, movetime, multipv, depth, generation) {
     if (!this.ready) await this.init();
+    if (generation !== this.generation) return null;
     if (this.pending) throw new Error('UCI 引擎已有搜索在进行');
 
     const count = Math.max(1, Math.min(500, Math.round(multipv) || 1));
@@ -120,6 +125,7 @@ export class UciEngine {
       await this._waitFor((line) => line === 'readyok', this.initTimeout);
       this.currentMultipv = count;
     }
+    if (generation !== this.generation) return null;
 
     this.buffer = [];
     this.candidates = new Map();
@@ -257,6 +263,14 @@ export class UciEngine {
         resolve(line);
       };
     });
+  }
+
+  /** 取消当前搜索，并让尚未开始的排队任务失效。 */
+  cancel() {
+    this.generation += 1;
+    if (this.pending) {
+      try { this.send('stop'); } catch (e) { /* ignore */ }
+    }
   }
 
   dispose() {

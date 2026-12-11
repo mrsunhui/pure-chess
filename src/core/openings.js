@@ -15,3 +15,25 @@ export const FIRST_REPLY_BOOK = {
   f4: ['e7e5', 'd7d5', 'g8f6'],
   d3: ['e7e5', 'd7d5', 'g8f6'],
 };
+
+/**
+ * AI 第二手（黑方第 2 步）的极小线路库：key 是前三手 SAN，value 是黑方应法。
+ * 只为减少「第二手就回到引擎味」，不是完整开局库。
+ */
+export const SECOND_REPLY_BOOK = {
+  'e4 e5 Nf3': ['b8c6', 'g8f6', 'd7d6'],
+  'e4 e5 Bc4': ['g8f6', 'b8c6'],
+  'e4 e5 Nc3': ['g8f6', 'b8c6'],
+  'e4 e5 f4': ['e5f4'],
+  'e4 c5 Nf3': ['d7d6', 'b8c6', 'e7e6'],
+  'e4 c5 Nc3': ['b8c6', 'd7d6'],
+  'e4 e6 d4': ['d7d5'],
+  'e4 c6 d4': ['d7d5'],
+  'e4 e5 d4': ['e5d4'],
+  'd4 d5 c4': ['e7e6', 'c7c6', 'g8f6'],
+  'd4 d5 Nf3': ['g8f6', 'e7e6'],
+  'd4 Nf6 c4': ['e7e6', 'g7g6'],
+  'd4 d5 Bf4': ['g8f6', 'e7e6'],
+  'Nf3 d5 d4': ['g8f6', 'e7e6'],
+  'c4 e5 Nc3': ['b8c6', 'g8f6'],
+};

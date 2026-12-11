@@ -238,6 +238,7 @@ export class App {
       best = await this.engine.chooseMove(fen, {
         ply: this.match.plyCount,
         lastMove: this.match.lastMove,
+        history: this.match.history.map((move) => move.san),
       });
     } catch {
       best = null;
@@ -302,6 +303,7 @@ export class App {
       };
     }
     this.platform.vibrate?.();
+    this.platform.playSound?.();
     this.dirty = true;
   }
 
@@ -314,6 +316,7 @@ export class App {
     this.confirmUntil = 0;
     this.error = null;
     this.analysisToken += 1;
+    this.engine.cancel?.();
     this.pendingPromotion = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
@@ -350,6 +353,7 @@ export class App {
     this.confirmUntil = 0;
     this.error = null;
     this.analysisToken += 1;
+    this.engine.cancel?.();
     this.pendingPromotion = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
@@ -411,7 +415,11 @@ export class App {
       this.platform.storage?.remove(SESSION_KEY);
       return;
     }
-    this.platform.storage?.set(SESSION_KEY, session);
+    this.platform.storage?.set(SESSION_KEY, {
+      ...session,
+      cplSamples: this.cplSamples,
+      lastPairHadSample: this.lastPairHadSample,
+    });
   }
 
   _onHide() {
@@ -424,7 +432,10 @@ export class App {
     if (!restored || !restored.hasPosition) return;
     this.match = restored;
     this.dirty = true;
-    this.lastPairHadSample = false;
+    this.cplSamples = Array.isArray(data.cplSamples)
+      ? data.cplSamples.filter(Number.isFinite).slice(-120)
+      : [];
+    this.lastPairHadSample = Boolean(data.lastPairHadSample);
     this.gameFinalized = this.match.isOver;
     if (this.match.isAiTurn) {
       this.thinking = true;

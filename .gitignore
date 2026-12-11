@@ -10,3 +10,4 @@ node_modules/
 /wechat/workers/stockfish.js
 /wechat/workers/Copying.txt
 /wechat/dist/
+/wechat/audio/

@@ -32,3 +32,13 @@ test('randomMove 始终合法', () => {
     assert.ok(chess.move({ from: move.from, to: move.to, promotion: move.promotion }));
   }
 });
+
+
+test('本地引擎可随隐藏档位调整强度', () => {
+  const engine = new LocalEngine();
+  engine.setLevel(1);
+  const weak = engine.skill;
+  engine.setLevel(10);
+  assert.ok(weak < engine.skill);
+  assert.ok(engine.skill <= 0.85);
+});

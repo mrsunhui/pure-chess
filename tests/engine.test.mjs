@@ -41,10 +41,11 @@ test('主引擎失败时把对局上下文传给兜底', async () => {
   assert.deepEqual(seen[0], { ply: 3 });
 });
 
-test('主引擎返回空着法时兜底', async () => {
+test('主引擎返回空着法时兜底但不永久判死', async () => {
   const primary = { name: 'stockfish', chooseMove: async () => null };
   const fallback = { name: 'local', chooseMove: async () => ({ from: 'a2', to: 'a3' }) };
   const engine = new FallbackEngine(primary, fallback);
   assert.deepEqual(await engine.chooseMove('fen'), { from: 'a2', to: 'a3' });
-  assert.equal(engine.name, 'local');
+  assert.equal(engine.name, 'stockfish');
+  assert.equal(engine.lastError, null);
 });

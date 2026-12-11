@@ -23,6 +23,11 @@ export class FallbackEngine {
     this.fallback.setLevel?.(level);
   }
 
+  cancel() {
+    this.primary.cancel?.();
+    this.fallback.cancel?.();
+  }
+
   analyzePosition(fen) {
     if (!this.primaryAlive || typeof this.primary.analyzePosition !== 'function') {
       return Promise.resolve(null);
@@ -34,7 +39,8 @@ export class FallbackEngine {
     if (!this.primaryAlive) return this.fallback.chooseMove(fen, context);
     try {
       const move = await this.primary.chooseMove(fen, context);
-      if (!move) throw new Error('主引擎没有返回着法');
+      // 空着法可能是取消/无合法着法，不把主引擎永久判死。
+      if (!move) return this.fallback.chooseMove(fen, context);
       return move;
     } catch (error) {
       this.primaryAlive = false;

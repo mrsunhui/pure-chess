@@ -63,10 +63,34 @@ test('AI 第一手使用开局库，不调用搜索', async () => {
   assert.equal(engine.searches, 0);
 });
 
+test('setDepth 会同时影响 AI 搜索和 CPL 分析', async () => {
+  const engine = new FakeEngine([BEST]);
+  const human = new HumanEngine(engine, { level: 4 });
+  human.setDepth(6);
+  await human.chooseMove('fen');
+  assert.equal(engine.lastSearchOptions.depth, 6);
+  human.setLevel(7);
+  assert.equal(human.profile.depth, 6);
+  await human.analyzePosition('fen');
+  assert.equal(engine.lastSearchOptions.depth, 6);
+});
+
 test('setLevel 会更新 Stockfish Skill Level', () => {
   const engine = new FakeEngine([BEST]);
   const human = new HumanEngine(engine, { level: 4 });
   human.setLevel(8);
   assert.equal(engine.options['Skill Level'], 16);
   assert.equal(human.profile.level, 8);
+});
+
+
+test('AI 第二手使用线路库', async () => {
+  const engine = new FakeEngine([BEST]);
+  const human = new HumanEngine(engine, { level: 4, rng: () => 0 });
+  const move = await human.chooseMove(
+    'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+    { ply: 3, history: ['e4', 'e5', 'Nf3'] },
+  );
+  assert.deepEqual(move, { from: 'b8', to: 'c6', promotion: undefined });
+  assert.equal(engine.searches, 0);
 });
