@@ -9,6 +9,7 @@ import {
   profileForLevel,
   skillForLevel,
   updateLevel,
+  adjustCplForOpponent,
 } from '../src/core/level.js';
 
 test('level 边界与粗映射', () => {
@@ -35,6 +36,17 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'win' }), 5.1);
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss' }), 4.8);
   assert.equal(updateLevel(4, { acpl: null, outcome: 'win' }), 4.2);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw', placement: true }), 5.5);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'win', placement: true }), 5.7);
+  assert.ok(updateLevel(4, { acpl: 20, outcome: 'draw', placement: true })
+    > updateLevel(4, { acpl: 20, outcome: 'draw' }));
+});
+
+test('对手强度修正把 CPL 折算回 level 4 基准', () => {
+  assert.equal(adjustCplForOpponent(100, 4), 100);
+  assert.ok(adjustCplForOpponent(100, 10) < 100);
+  assert.ok(adjustCplForOpponent(100, 1) > 100);
+  assert.equal(adjustCplForOpponent(null, 4), null);
 });
 
 test('档位参数与终局描述', () => {

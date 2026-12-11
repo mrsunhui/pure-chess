@@ -12,11 +12,25 @@
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 10;
 export const INITIAL_LEVEL = 4;
+export const PLACEMENT_GAMES = 1;
+export const CPL_REFERENCE_LEVEL = 4;
 
 export function clampLevel(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return INITIAL_LEVEL;
   return Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, Math.round(n * 10) / 10));
+}
+
+/**
+ * 对手强度修正：CPL 是在“当前 AI 档位”下测的，强 AI 会让玩家显得更差。
+ * 折算回 level 4 基准，避免档位越高 → CPL 越高 → 档位更高的反馈。
+ * 系数是启发式（3.5%/档，夹在 0.8–1.12），真人校准后应重标。
+ */
+export function adjustCplForOpponent(acpl, opponentLevel, reference = CPL_REFERENCE_LEVEL) {
+  if (!Number.isFinite(acpl) || acpl < 0) return null;
+  const delta = clampLevel(opponentLevel) - clampLevel(reference);
+  const factor = Math.max(0.8, Math.min(1.12, 1 - delta * 0.035));
+  return Math.max(0, Math.min(1000, acpl * factor));
 }
 
 /** 平均每步 centipawn loss → 观察到的水平档位（粗表，待真人校准）。 */
@@ -44,12 +58,16 @@ export function skillForLevel(level) {
  * 一局结束后的平滑更新。acpl 可为 null（没有可靠分析，只看胜负）。
  * 更新幅度刻意小：一局不能说明太多。
  */
-export function updateLevel(level, { acpl = null, outcome = 'draw' } = {}) {
+export function updateLevel(level, { acpl = null, outcome = 'draw', placement = false } = {}) {
   const current = clampLevel(level);
   const observed = acplToLevel(acpl);
-  let next = observed == null ? current : current * 0.55 + observed * 0.45;
-  if (outcome === 'win') next += 0.15;
-  else if (outcome === 'loss') next -= 0.15;
+  const weight = placement ? 0.75 : 0.45;
+  const nudge = placement ? 0.2 : 0.15;
+  let next = observed == null
+    ? current
+    : current * (1 - weight) + observed * weight;
+  if (outcome === 'win') next += nudge;
+  else if (outcome === 'loss') next -= nudge;
   return clampLevel(next);
 }
 

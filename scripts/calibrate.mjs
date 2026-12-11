@@ -10,7 +10,13 @@
  *
  * 输出 3/5/10 局后的偏差与命中率，用来发现“收敛太慢/过冲”这类算法问题。
  */
-import { acplToLevel, clampLevel, updateLevel } from '../src/core/level.js';
+import {
+  acplToLevel,
+  adjustCplForOpponent,
+  clampLevel,
+  PLACEMENT_GAMES,
+  updateLevel,
+} from '../src/core/level.js';
 
 const TRUE_ACPL = {
   1: 430, 2: 320, 3: 235, 4: 175, 5: 130,
@@ -38,7 +44,7 @@ function simulateGame(trueLevel, aiLevel, rng) {
   const base = TRUE_ACPL[trueLevel];
   const opponentEffect = 1 + 0.1 * (aiLevel - trueLevel);
   const noisy = base * opponentEffect * Math.exp(0.38 * normal(rng));
-  const acpl = Math.max(5, Math.min(1000, noisy));
+  const acpl = adjustCplForOpponent(Math.max(5, Math.min(1000, noisy)), aiLevel);
 
   const edge = (trueLevel - aiLevel) * 0.08 + 0.02;
   const pWin = Math.max(0.08, Math.min(0.88, 0.5 + edge));
@@ -57,7 +63,10 @@ function runVariant(label, updateFn, trials = 3000) {
       const rng = mulberry32(trueLevel * 100000 + t * 7919 + 17);
       let level = 4;
       for (let game = 1; game <= 10; game += 1) {
-        const sample = simulateGame(trueLevel, level, rng);
+        const sample = {
+          ...simulateGame(trueLevel, level, rng),
+          placement: game <= PLACEMENT_GAMES,
+        };
         level = updateFn(level, sample);
         if (game === 3) {
           sum3 += level;
@@ -88,7 +97,15 @@ function runVariant(label, updateFn, trials = 3000) {
 }
 
 const variants = {
-  'current 0.7/0.3 ±0.2': (level, sample) => updateLevel(level, sample),
+  'v0.13 corrected + fast placement': (level, sample) => updateLevel(level, sample),
+  'v0.13 corrected, no placement': (level, sample) => updateLevel(level, { ...sample, placement: false }),
+  'old 0.7/0.3 ±0.2': (level, sample) => {
+    const observed = acplToLevel(sample.acpl);
+    let next = observed == null ? level : level * 0.7 + observed * 0.3;
+    if (sample.outcome === 'win') next += 0.2;
+    else if (sample.outcome === 'loss') next -= 0.2;
+    return clampLevel(next);
+  },
   '0.6/0.4 ±0.15': (level, { acpl, outcome }) => {
     const observed = acplToLevel(acpl);
     let next = observed == null ? level : level * 0.6 + observed * 0.4;
@@ -96,29 +113,7 @@ const variants = {
     else if (outcome === 'loss') next -= 0.15;
     return clampLevel(next);
   },
-  '0.55/0.45 ±0.15': (level, { acpl, outcome }) => {
-    const observed = acplToLevel(acpl);
-    let next = observed == null ? level : level * 0.55 + observed * 0.45;
-    if (outcome === 'win') next += 0.15;
-    else if (outcome === 'loss') next -= 0.15;
-    return clampLevel(next);
-  },
-  '0.6/0.4 ±0.15 cap1.2': (level, { acpl, outcome }) => {
-    const observed = acplToLevel(acpl);
-    let target = observed == null ? level : level * 0.6 + observed * 0.4;
-    if (outcome === 'win') target += 0.15;
-    else if (outcome === 'loss') target -= 0.15;
-    const delta = Math.max(-1.2, Math.min(1.2, target - level));
-    return clampLevel(level + delta);
-  },
-  '0.55/0.45 ±0.15 cap1.2': (level, { acpl, outcome }) => {
-    const observed = acplToLevel(acpl);
-    let target = observed == null ? level : level * 0.55 + observed * 0.45;
-    if (outcome === 'win') target += 0.15;
-    else if (outcome === 'loss') target -= 0.15;
-    const delta = Math.max(-1.2, Math.min(1.2, target - level));
-    return clampLevel(level + delta);
-  },
+  '0.55/0.45 no placement': (level, sample) => updateLevel(level, { ...sample, placement: false }),
   '0.5/0.5 ±0.1': (level, { acpl, outcome }) => {
     const observed = acplToLevel(acpl);
     let next = observed == null ? level : level * 0.5 + observed * 0.5;

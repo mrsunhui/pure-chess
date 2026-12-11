@@ -3,6 +3,8 @@ import { LocalEngine, randomMove } from './core/ai.js';
 import { computeLayout, hitTest, promotionHit, render, squareAt } from './render/board.js';
 import {
   INITIAL_LEVEL,
+  PLACEMENT_GAMES,
+  adjustCplForOpponent,
   averageCpl,
   clampLevel,
   cplFromScores,
@@ -13,6 +15,7 @@ import {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const SESSION_KEY = 'session';
 const LEVEL_KEY = 'level';
+const PLACEMENT_KEY = 'placement';
 
 /**
  * 把平台、对局、AI、渲染粘在一起。
@@ -43,6 +46,7 @@ export class App {
     this.lastPairHadSample = false;
     this.gameFinalized = false;
     this.level = this._loadLevel();
+    this.placementGames = this._loadPlacement();
     this.engine.setLevel?.(this.level);
     this.error = null;
     this.running = false;
@@ -346,8 +350,9 @@ export class App {
     // 开局前 6 个半回合不记 CPL：开局背谱/深浅搜索差会严重污染估计。
     if (this.match.plyCount > 6 && this.pendingBefore != null && Number.isFinite(afterEval)) {
       const cpl = cplFromScores(this.pendingBefore, afterEval);
-      if (cpl != null) {
-        this.cplSamples.push(cpl);
+      const adjusted = adjustCplForOpponent(cpl, this.level);
+      if (adjusted != null) {
+        this.cplSamples.push(adjusted);
         hadSample = true;
       }
     }
@@ -453,6 +458,12 @@ export class App {
     return Number.isFinite(value) && value > 0 ? clampLevel(value) : INITIAL_LEVEL;
   }
 
+  _loadPlacement() {
+    const raw = this.platform.storage?.get(PLACEMENT_KEY);
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? Math.min(PLACEMENT_GAMES, Math.floor(value)) : 0;
+  }
+
   _beginTurnAnalysis() {
     this.turnAnalysis = null;
     if (!this.engine.analyzePosition || !this.match.isPlayerTurn || this.match.isOver || this.gameFinalized) {
@@ -476,11 +487,17 @@ export class App {
   _finalizeGame() {
     if (!this.match.isOver || this.gameFinalized) return;
     this.gameFinalized = true;
+    const placement = this.placementGames < PLACEMENT_GAMES;
     const acpl = averageCpl(this.cplSamples);
     const next = updateLevel(this.level, {
       acpl,
       outcome: outcomeFromResult(this.match.result),
+      placement,
     });
+    if (placement) {
+      this.placementGames = Math.min(PLACEMENT_GAMES, this.placementGames + 1);
+      this.platform.storage?.set(PLACEMENT_KEY, this.placementGames);
+    }
     if (next !== this.level) {
       this.level = next;
       this.platform.storage?.set(LEVEL_KEY, next);

@@ -47,7 +47,8 @@ analyzeMs = 1200ms
 
 ### 3.1 取分
 
-- 用户回合开始时，后台用 `MultiPV 1`、depth 8 / 1200ms 上限分析当前局面，得到**用户视角**最优分
+- 用户回合开始时，后台用 `MultiPV 1`、depth 8 / 1200ms 上限分析当前局面，得到**用户视角**最优分；
+这一步的 CPL 会按当前 AI 档位折算回 level 4 基准（3.5%/档，夹在 0.8–1.12），避免“对手越强 → CPL 越高 → 档位越高”的反馈。
   `beforeUser`；用户可以想很久，分析在后台跑，不影响 UI。
 - 用户落子后，AI 搜索得到**AI 视角**最优分 `afterAi`（`HumanEngine.lastEval`）。
 - 用户走子后的用户视角评分 = `-afterAi`。
@@ -87,6 +88,7 @@ CPL = clamp(max(0, beforeUser - (-afterAi)), 0, 1000)
 
 ```
 observed = acplToLevel(acpl)          // 没有可靠分析时用当前 level
+acpl = adjustCplForOpponent(rawAcpl, opponentLevel)  // 折算回 level 4
 next = level * 0.55 + observed * 0.45
 next += win ? +0.15 : loss ? -0.15 : 0
 next = clamp(next, 1, 10)             // 保留一位小数
@@ -113,8 +115,11 @@ next = clamp(next, 1, 10)             // 保留一位小数
 
 - **未用真人校准**：所有阈值是拍的；必须用真实用户对局回归。
 - **时间上限**：depth 8 通常能到，但慢设备可能被 1200ms 截断。
+- **对手修正系数**：3.5%/档是启发式，真人校准后应重标。
 - **对手依赖**：同一用户面对不同水平 AI，CPL 会变；现在只在固定档位内比较。
 - **样本少**：一局 20–40 个样本，噪声大；0.55/0.45 平滑只是缓冲，不是统计保证。
+
+首局采用快速定位：observed 权重 0.75、胜负 ±0.2，只用于第一局；之后恢复 0.55/0.45、±0.15。
 - **开局库只有第一手**：第二手之后仍可能进入引擎式开局。
 - **Skill Level 语义**：Stockfish 的 Skill Level 不是人类 Elo，不能直接对外宣称。
 - **level 小数**：`skill` 取整后，3.5 和 4 可能同 Skill，但温度和失误率不同。
