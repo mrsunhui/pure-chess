@@ -38,7 +38,9 @@
 - `final-ivory-promotion.png`：直角升变四子面板；
 - `final-ivory-thinking.png`：直角思考状态条；
 - 所有矩形界面（棋盘、选中/将军框、思考条、吃子提示卡、升变面板、终局卡、按压 wash）都已改直角；
-- `compare-square-ui.png` 是四类界面的合成对照。
+- 思考条改纸底墨字；按压态改 1px 方框；棋盘深格加深到 `#837D71`，棋子加纸色细描边；
+- `compare-square-ui.png` 是四类界面的合成对照；
+- `compare-final-fixes.png` 是深格/棋子描边、纸底思考条、1px 按压框、无阴影终局卡的合成对照。
 - `final-ivory-small.png`：320px 小屏；
 - `final-ivory-press.png`：底栏按住新对局的 wash；
 - `final-ivory-terminal.png`：将死终局 + 「再来一局」。
@@ -54,5 +56,5 @@
 
 ## 克制版终局卡片
 
-`compare-terminal-font.png` 是最终版：280×116、直角平纸、无 eyebrow、无顶部结果线、无分隔点、无提示；
-标题 36px Noto Serif SC Black，副标题 14px，结果色只出现在副标题。重开交给底栏「再来一局」或直接点棋盘。
+最终卡片：260×108、直角平纸、**无阴影**、无 eyebrow、无顶部结果线、无分隔点、无提示；
+标题 34px Noto Serif SC Black，副标题 14px，结果色只出现在副标题。重开交给底栏「再来一局」或直接点棋盘。

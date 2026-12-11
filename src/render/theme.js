@@ -12,7 +12,7 @@ export const THEME = {
   hairline: 'rgba(42, 39, 35, 0.12)',
 
   boardLight: '#E3DCCF',
-  boardDark: '#8F8A7E',
+  boardDark: '#837D71',
   boardEdge: 'rgba(42, 39, 35, 0.18)',
   boardShadow: 'rgba(40, 34, 27, 0.20)',
 
@@ -45,6 +45,8 @@ export const THEME = {
       light: '#E3D9C9',
       detail: '#2B2A26',
       strokeScale: 1.25,
+      halo: 1,
+      haloColor: 'rgba(248, 243, 233, 0.92)',
     },
     b: {
       main: '#2B2A26',
@@ -52,6 +54,8 @@ export const THEME = {
       light: '#F4EDE2',
       detail: '#F4EDE2',
       strokeScale: 1.05,
+      halo: 2,
+      haloColor: 'rgba(248, 243, 233, 0.94)',
     },
   },
 

@@ -344,13 +344,8 @@ function drawPromotionPanel(ctx, layout, promotion) {
   if (!panel) return;
   const palette = paletteFor(promotion.color);
 
-  ctx.save();
-  ctx.shadowColor = THEME.terminalShadow;
-  ctx.shadowBlur = 22;
-  ctx.shadowOffsetY = panel.side === 'top' ? 8 : -8;
-  ctx.fillStyle = THEME.paper;
+  ctx.fillStyle = THEME.terminalCardTop;
   ctx.fillRect(panel.x, panel.y, panel.w, panel.h);
-  ctx.restore();
 
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
@@ -427,15 +422,13 @@ function drawThinking(ctx, layout, now) {
   const x = (layout.width - width) / 2;
   const y = Math.max(layout.safeTop + 18, layout.board.y - 43);
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(40, 34, 27, 0.20)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 3;
-  ctx.fillStyle = THEME.capsule;
+  ctx.fillStyle = THEME.paper;
   ctx.fillRect(x, y, width, height);
-  ctx.restore();
+  ctx.strokeStyle = THEME.terminalBorder;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
 
-  ctx.fillStyle = THEME.capsuleText;
+  ctx.fillStyle = THEME.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x + 16, y + height / 2 + 0.5);
@@ -443,15 +436,15 @@ function drawThinking(ctx, layout, now) {
   for (let i = 0; i < 3; i += 1) {
     const bounce = Math.sin(now / 230 + i * 1.5) * 1.6;
     ctx.beginPath();
-    ctx.fillStyle = THEME.capsuleText;
+    ctx.fillStyle = THEME.inkSoft;
     ctx.arc(x + textWidth + 30 + i * 5, y + height / 2 + bounce, 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
 function drawTerminal(ctx, layout, terminal) {
-  const cardWidth = Math.min(layout.board.size - 48, 280);
-  const cardHeight = 116;
+  const cardWidth = Math.min(layout.board.size - 48, 260);
+  const cardHeight = 108;
   const x = layout.board.x + (layout.board.size - cardWidth) / 2;
   const y = layout.board.y + (layout.board.size - cardHeight) / 2;
   const center = x + cardWidth / 2;
@@ -460,13 +453,8 @@ function drawTerminal(ctx, layout, terminal) {
   const loss = terminal.kind === 'checkmate' && terminal.subtitle === '你输了';
   const subtitle = terminal.subtitle || (terminal.kind === 'draw' ? '无胜负' : '');
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(40, 34, 27, 0.18)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 7;
   ctx.fillStyle = THEME.paper;
   ctx.fillRect(x, y, cardWidth, cardHeight);
-  ctx.restore();
 
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
@@ -475,24 +463,18 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = THEME.ink;
-  font(ctx, 900, isError ? 30 : 36, FONT.display);
-  ctx.fillText(terminal.title, center, y + 44);
+  font(ctx, 900, isError ? 28 : 34, FONT.display);
+  ctx.fillText(terminal.title, center, y + 40);
 
   ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
   font(ctx, 500, 14, FONT.sans);
-  ctx.fillText(subtitle, center, y + 84);
+  ctx.fillText(subtitle, center, y + 76);
 }
 
 function drawBar(ctx, layout, view) {
   const { bar, newGame, undo } = layout;
   ctx.fillStyle = THEME.bgBottom;
   ctx.fillRect(0, bar.top, layout.width, bar.height);
-
-  if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
-    const target = view.pressedControl === 'new' ? newGame : undo;
-    ctx.fillStyle = 'rgba(42, 39, 35, 0.05)';
-    ctx.fillRect(target.x + 10, bar.top + 8, target.w - 20, bar.contentHeight - 16);
-  }
 
   ctx.strokeStyle = THEME.hairline;
   ctx.lineWidth = 1;
@@ -507,6 +489,19 @@ function drawBar(ctx, layout, view) {
 
   const confirm = view.confirmUntil > view.now;
   const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';
+
+  if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
+    const target = view.pressedControl === 'new' ? newGame : undo;
+    const textWidth = ctx.measureText(view.pressedControl === 'new' ? label : '悔棋').width;
+    const boxWidth = Math.min(target.w - 24, Math.max(70, textWidth + 32));
+    const boxHeight = 36;
+    const boxX = target.x + (target.w - boxWidth) / 2;
+    const boxY = bar.top + (bar.contentHeight - boxHeight) / 2;
+    ctx.strokeStyle = 'rgba(42, 39, 35, 0.20)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxWidth - 1, boxHeight - 1);
+  }
+
   ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
   ctx.fillText(label, newGame.x + newGame.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
 

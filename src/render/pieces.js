@@ -43,6 +43,20 @@ export function drawPiece(ctx, type, color, x, y, size, options = {}) {
   ctx.translate(x + pad, y + pad);
   ctx.scale(scale, scale);
 
+  if (palette.halo > 0) {
+    ctx.strokeStyle = palette.haloColor || 'rgba(248, 243, 233, 0.9)';
+    ctx.lineWidth = palette.halo / scale;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const shape of shapes) {
+      if (!shape.d && !shape.c) continue;
+      ctx.beginPath();
+      if (shape.d) tracePath(ctx, shapeOps(shape));
+      else ctx.arc(shape.c[0], shape.c[1], shape.c[2], 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
   for (const shape of shapes) {
     const fill = colorFor(shape.f, palette);
     const stroke = strokeFor(shape.s, palette);
