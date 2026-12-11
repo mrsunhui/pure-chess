@@ -30,6 +30,11 @@ export function createWebPlatform(canvas) {
   } catch {
     moveAudio = null;
   }
+  try {
+    document.fonts?.load?.('900 36px "PureChess Display"').catch(() => {});
+  } catch {
+    /* ignore */
+  }
   let resizeHandler = null;
   let hideHandler = null;
   let showHandler = null;

@@ -4,6 +4,7 @@ import { LocalEngine } from '../core/ai.js';
 import { UciEngine } from '../core/uci-engine.js';
 import { FallbackEngine } from '../core/engine.js';
 import { HumanEngine } from '../core/human-engine.js';
+import { FONT } from '../render/theme.js';
 import { DeferredEngine } from '../core/deferred-engine.js';
 
 /**
@@ -145,6 +146,12 @@ function createEngine(wxApi) {
 }
 
 const platform = createWechatPlatform();
+try {
+  const family = wx.loadFont?.('fonts/terminal-title.ttf');
+  if (family) FONT.display = `"${family}", ${FONT.serif}`;
+} catch {
+  /* 字体加载失败就回退系统宋体 */
+}
 const app = new App(platform, { engine: createEngine(wx) });
 // 只在 QA/调试构建里暴露测试钩子；正式构建不挂全局。
 if (typeof __PURE_CHESS_DEBUG__ !== 'undefined' && __PURE_CHESS_DEBUG__) {

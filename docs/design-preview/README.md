@@ -50,5 +50,5 @@
 
 ## 克制版终局卡片
 
-`compare-terminal-square.png` 是最终版：260×104、直角平纸、无 eyebrow、无顶部结果线、无分隔点、无提示；
-只保留 30px 标题和 13px 副标题，结果色只出现在副标题。重开交给底栏「再来一局」或直接点棋盘。
+`compare-terminal-font.png` 是最终版：280×116、直角平纸、无 eyebrow、无顶部结果线、无分隔点、无提示；
+标题 36px Noto Serif SC Black，副标题 14px，结果色只出现在副标题。重开交给底栏「再来一局」或直接点棋盘。

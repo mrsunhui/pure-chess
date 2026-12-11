@@ -6,6 +6,7 @@
 
 - 本项目代码：MIT，见 `LICENSE`。
 - 棋子图形：CC BY-SA 3.0，见 `NOTICE`。
+- Noto Serif SC 字体：SIL OFL 1.1，见 `assets/fonts/OFL.txt`。
 - chess.js：MIT，见 `NOTICE`。
 
 ## 带 Stockfish 的构建

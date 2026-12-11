@@ -470,8 +470,8 @@ function drawThinking(ctx, layout, now) {
 }
 
 function drawTerminal(ctx, layout, terminal) {
-  const cardWidth = Math.min(layout.board.size - 48, 260);
-  const cardHeight = 104;
+  const cardWidth = Math.min(layout.board.size - 48, 280);
+  const cardHeight = 116;
   const x = layout.board.x + (layout.board.size - cardWidth) / 2;
   const y = layout.board.y + (layout.board.size - cardHeight) / 2;
   const center = x + cardWidth / 2;
@@ -495,12 +495,12 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = THEME.ink;
-  font(ctx, 600, isError ? 26 : 30, FONT.serif);
-  ctx.fillText(terminal.title, center, y + 39);
+  font(ctx, 900, isError ? 30 : 36, FONT.display);
+  ctx.fillText(terminal.title, center, y + 44);
 
   ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
-  font(ctx, 500, 13, FONT.sans);
-  ctx.fillText(subtitle, center, y + 70);
+  font(ctx, 500, 14, FONT.sans);
+  ctx.fillText(subtitle, center, y + 84);
 }
 
 function drawBar(ctx, layout, view) {
