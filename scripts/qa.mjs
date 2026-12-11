@@ -187,9 +187,18 @@ try {
     await waitForPlayerTurn(sf.page);
     const sfState = await state(sf.page);
     check(sfState.ply === 2 && sfState.engine === 'stockfish', 'Stockfish Worker 接手 AI 并返回合法着法');
+    check(sfState.level === 4, '隐藏水平档位初始为 4');
     await sf.page.screenshot({ path: resolve(QA, '11-stockfish.png') });
     check(sf.errors.length === 0, `Stockfish 页面无脚本错误（${sf.errors.join(' | ') || '0'}）`);
     await sf.page.close();
+
+    const levelPage = await newPage(390, 844, 2, '?engine=local');
+    await levelPage.page.evaluate(() => localStorage.setItem('pure-chess.level', '7'));
+    await levelPage.page.reload({ waitUntil: 'networkidle' });
+    await levelPage.page.waitForFunction(() => window.__pureChess && window.__pureChess.layout);
+    const levelState = await state(levelPage.page);
+    check(levelState.level === 7, '隐藏水平档位可从本地存档恢复');
+    await levelPage.page.close();
   } else {
     console.log('· 跳过 Stockfish QA（先运行 npm run engine:install）');
   }

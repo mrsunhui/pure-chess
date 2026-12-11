@@ -14,16 +14,32 @@ export class FallbackEngine {
     return this.primaryAlive ? (this.primary.name || 'primary') : (this.fallback.name || 'fallback');
   }
 
-  async chooseMove(fen) {
-    if (!this.primaryAlive) return this.fallback.chooseMove(fen);
+  get lastEval() {
+    return this.primaryAlive ? (this.primary.lastEval ?? null) : null;
+  }
+
+  setLevel(level) {
+    this.primary.setLevel?.(level);
+    this.fallback.setLevel?.(level);
+  }
+
+  analyzePosition(fen) {
+    if (!this.primaryAlive || typeof this.primary.analyzePosition !== 'function') {
+      return Promise.resolve(null);
+    }
+    return this.primary.analyzePosition(fen);
+  }
+
+  async chooseMove(fen, context) {
+    if (!this.primaryAlive) return this.fallback.chooseMove(fen, context);
     try {
-      const move = await this.primary.chooseMove(fen);
+      const move = await this.primary.chooseMove(fen, context);
       if (!move) throw new Error('主引擎没有返回着法');
       return move;
     } catch (error) {
       this.primaryAlive = false;
       this.lastError = error;
-      return this.fallback.chooseMove(fen);
+      return this.fallback.chooseMove(fen, context);
     }
   }
 

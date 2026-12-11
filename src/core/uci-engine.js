@@ -2,19 +2,14 @@
  * 通用 UCI 引擎适配器（Stockfish 等）。
  *
  * 设计目标：
- *  - UI 只依赖 chooseMove(fen) 这个异步接口，与 LocalEngine 完全同形；
+ *  - UI 只依赖 chooseMove(fen) 或 search(fen)；
  *  - Worker 由调用方注入，方便 Web Worker、微信 wx.createWorker、测试假 Worker；
  *  - 一次只跑一个搜索，内部排队，避免 UCI 输出串线；
+ *  - 支持 MultiPV，供 HumanEngine 在候选着法里采样；
  *  - 支持 UCI_LimitStrength / UCI_Elo / Skill Level 等 setoption。
  *
- * 当前 M1 没有把 Stockfish 资产打进包；接入时：
- *   const worker = new Worker('/engine/stockfish.js');
- *   const engine = new UciEngine(worker, { movetime: 900 });
- *   await engine.init();
- *   const app = new App(platform, { engine });
- *
- * 微信小游戏里把 Worker 换成 wx.createWorker('workers/engine.js') 即可，
- * 但必须先在真机/开发者工具验证 WASM 在 Worker 内可用。
+ * 注意：当前使用的 asm.js Stockfish 10 收到 `setoption name Threads` 会卡住
+ * 握手，所以项目里不要下发 Threads。
  */
 export class UciEngine {
   constructor(worker, { movetime = 900, initTimeout = 10000, options = {} } = {}) {
@@ -25,11 +20,13 @@ export class UciEngine {
     this.worker = worker;
     this.movetime = movetime;
     this.initTimeout = initTimeout;
-    this.options = options;
+    this.options = { ...options };
     this.initPromise = null;
     this.queue = Promise.resolve();
     this.pending = null;
     this.buffer = [];
+    this.candidates = new Map();
+    this.currentMultipv = null;
     this.ready = false;
     this._onMessage = this._onMessage.bind(this);
     this._onError = this._onError.bind(this);
@@ -45,6 +42,13 @@ export class UciEngine {
 
   send(command) {
     this.worker.postMessage(command);
+  }
+
+  setOption(name, value) {
+    this.options[name] = value;
+    if (this.ready && !this.pending) {
+      this.send(`setoption name ${name} value ${value}`);
+    }
   }
 
   init() {
@@ -64,6 +68,8 @@ export class UciEngine {
     for (const [name, value] of Object.entries(this.options)) {
       this.send(`setoption name ${name} value ${value}`);
     }
+    const mpv = Number(this.options.MultiPV);
+    if (Number.isFinite(mpv) && mpv > 0) this.currentMultipv = mpv;
     this.send('isready');
     await this._waitFor((line) => line === 'readyok', this.initTimeout);
     this.ready = true;
@@ -77,33 +83,87 @@ export class UciEngine {
     });
   }
 
+  async chooseMove(fen, options = {}) {
+    const result = await this.search(fen, {
+      movetime: options.movetime ?? this.movetime,
+      multipv: 1,
+    });
+    return result?.move ?? null;
+  }
+
   /**
    * @param {string} fen
-   * @param {{movetime?:number}} [options]
-   * @returns {Promise<{from:string,to:string,promotion?:string}|null>}
+   * @param {{movetime?:number,multipv?:number}} [options]
+   * @returns {Promise<{move:{from:string,to:string,promotion?:string},candidates:Array}|null>}
    */
-  chooseMove(fen, options = {}) {
-    const task = () => this._search(fen, options.movetime ?? this.movetime);
+  search(fen, { movetime = this.movetime, multipv = 1 } = {}) {
+    const task = () => this._search(fen, movetime, multipv);
     this.queue = this.queue.then(task, task);
     return this.queue;
   }
 
-  async _search(fen, movetime) {
+  async _search(fen, movetime, multipv) {
     if (!this.ready) await this.init();
     if (this.pending) throw new Error('UCI 引擎已有搜索在进行');
+
+    const count = Math.max(1, Math.min(500, Math.round(multipv) || 1));
+    if (this.currentMultipv !== count) {
+      this.buffer = [];
+      this.send(`setoption name MultiPV value ${count}`);
+      this.send('isready');
+      await this._waitFor((line) => line === 'readyok', this.initTimeout);
+      this.currentMultipv = count;
+    }
+
     this.buffer = [];
+    this.candidates = new Map();
 
     const result = new Promise((resolve, reject) => {
       this.pending = { resolve, reject, timer: null };
       this.pending.timer = setTimeout(() => {
         this.send('stop');
         this._settle(null, new Error('引擎搜索超时'));
-      }, movetime + 5000);
+      }, Math.max(50, movetime) + 5000);
     });
 
     this.send(`position fen ${fen}`);
     this.send(`go movetime ${Math.max(50, Math.round(movetime))}`);
     return result;
+  }
+
+  _parseInfo(text) {
+    if (!text.startsWith('info ')) return null;
+    const scoreMatch = text.match(/\bscore (cp|mate) (-?\d+)\b/);
+    const pvMatch = text.match(/\bpv (.+)$/);
+    if (!scoreMatch || !pvMatch) return null;
+
+    const pv = pvMatch[1].trim().split(/\s+/);
+    const uci = pv[0];
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return null;
+
+    const type = scoreMatch[1];
+    const raw = Number(scoreMatch[2]);
+    const score = type === 'cp'
+      ? raw
+      : (raw > 0 ? 100000 - raw * 100 : -100000 - Math.abs(raw) * 100);
+    const multipv = Number(text.match(/\bmultipv (\d+)\b/)?.[1] || 1);
+    const depth = Number(text.match(/\bdepth (\d+)\b/)?.[1] || 0);
+
+    return {
+      multipv,
+      depth,
+      score,
+      mate: type === 'mate' ? raw : null,
+      uci,
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.length > 4 ? uci[4] : undefined,
+      pv,
+    };
+  }
+
+  _sortedCandidates() {
+    return [...this.candidates.values()].sort((a, b) => a.multipv - b.multipv);
   }
 
   _onMessage(event) {
@@ -112,20 +172,47 @@ export class UciEngine {
     for (const line of data.split('\n')) {
       const text = line.trim();
       if (!text) continue;
+
       if (text.startsWith('bestmove')) {
         const parts = text.split(/\s+/);
         const best = parts[1];
-        if (!best || best === '(none)') {
-          this._settle(null, null);
-        } else {
-          this._settle({
+        let move = null;
+        if (best && best !== '(none)' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(best)) {
+          move = {
             from: best.slice(0, 2),
             to: best.slice(2, 4),
             promotion: best.length > 4 ? best[4] : undefined,
-          }, null);
+          };
         }
+        const candidates = this._sortedCandidates();
+        if (move && !candidates.some((candidate) => candidate.uci === best)) {
+          candidates.unshift({
+            ...move,
+            multipv: 0,
+            depth: 0,
+            score: candidates[0]?.score ?? 0,
+            mate: null,
+            uci: best,
+            pv: [best],
+          });
+        }
+        this._settle(move ? { move, candidates } : null, null);
         continue;
       }
+
+      if (text.startsWith('info ')) {
+        const info = this._parseInfo(text);
+        if (info) {
+          const previous = this.candidates.get(info.multipv);
+          if (!previous || info.depth >= previous.depth) {
+            this.candidates.set(info.multipv, info);
+          }
+        }
+        this.buffer.push(text);
+        if (this._waiter) this._waiter(text);
+        continue;
+      }
+
       this.buffer.push(text);
       if (this._waiter) this._waiter(text);
     }

@@ -1,9 +1,18 @@
 import { Match, PHASE, describeMoveForAnimation } from './core/match.js';
 import { LocalEngine, randomMove } from './core/ai.js';
 import { computeLayout, hitTest, render } from './render/board.js';
+import {
+  INITIAL_LEVEL,
+  averageCpl,
+  clampLevel,
+  cplFromScores,
+  outcomeFromResult,
+  updateLevel,
+} from './core/level.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const SESSION_KEY = 'session';
+const LEVEL_KEY = 'level';
 
 /**
  * 把平台、对局、AI、渲染粘在一起。
@@ -23,6 +32,14 @@ export class App {
     this.captureFlash = null;
     this.confirmUntil = 0;
     this.aiToken = 0;
+    this.analysisToken = 0;
+    this.turnAnalysis = null;
+    this.pendingBefore = null;
+    this.cplSamples = [];
+    this.lastPairHadSample = false;
+    this.gameFinalized = false;
+    this.level = this._loadLevel();
+    this.engine.setLevel?.(this.level);
     this.error = null;
     this.running = false;
 
@@ -39,6 +56,7 @@ export class App {
     this.platform.onHide?.(this._onHide);
     this.platform.onShow?.(this._onResize);
     this._restore();
+    this._beginTurnAnalysis();
     this.running = true;
     this.platform.requestFrame(this._loop);
   }
@@ -59,6 +77,11 @@ export class App {
       check: this.match.inCheck,
       confirmPending: this.confirmUntil > this.platform.now(),
       engine: this.engine.name || 'unknown',
+      level: this.level,
+      acpl: (() => {
+        const value = averageCpl(this.cplSamples);
+        return value == null ? null : Math.round(value);
+      })(),
     };
   }
 
@@ -124,12 +147,25 @@ export class App {
   }
 
   _playerMove(from, to) {
+    const before = this.turnAnalysis && this.turnAnalysis.fen === this.match.fen
+      ? this.turnAnalysis.score
+      : null;
+    this.pendingBefore = before;
+    this.turnAnalysis = null;
+    this.analysisToken += 1;
+
     const result = this.match.move(from, to, 'q');
-    if (!result) return;
+    if (!result) {
+      this.pendingBefore = null;
+      return;
+    }
     this._afterMove(result.move);
     this._persist();
     if (result.phase === PHASE.OVER) {
       this.thinking = false;
+      this.pendingBefore = null;
+      this.lastPairHadSample = false;
+      this._finalizeGame();
       return;
     }
     this.thinking = true;
@@ -146,7 +182,10 @@ export class App {
 
     let best = null;
     try {
-      best = await this.engine.chooseMove(fen);
+      best = await this.engine.chooseMove(fen, {
+        ply: this.match.plyCount,
+        lastMove: this.match.lastMove,
+      });
     } catch {
       best = null;
     }
@@ -168,12 +207,29 @@ export class App {
     this.thinking = false;
     if (!result) {
       this.aiToken += 1;
+      this.pendingBefore = null;
+      this.lastPairHadSample = false;
       this.error = { kind: 'error', title: '引擎异常', subtitle: '这一局无法继续' };
       return;
     }
 
+    const afterEval = this.engine.lastEval;
+    let hadSample = false;
+    // 开局前 6 个半回合不记 CPL：开局背谱/深浅搜索差会严重污染估计。
+    if (this.match.plyCount > 6 && this.pendingBefore != null && Number.isFinite(afterEval)) {
+      const cpl = cplFromScores(this.pendingBefore, afterEval);
+      if (cpl != null) {
+        this.cplSamples.push(cpl);
+        hadSample = true;
+      }
+    }
+    this.pendingBefore = null;
+    this.lastPairHadSample = hadSample;
+
     this._afterMove(result.move);
     this._persist();
+    if (this.match.isOver) this._finalizeGame();
+    else this._beginTurnAnalysis();
   }
 
   _afterMove(move) {
@@ -202,8 +258,15 @@ export class App {
     this.captureFlash = null;
     this.confirmUntil = 0;
     this.error = null;
+    this.analysisToken += 1;
+    this.turnAnalysis = null;
+    this.pendingBefore = null;
     if (this.match.undo()) {
+      if (this.lastPairHadSample) this.cplSamples.pop();
+      this.lastPairHadSample = false;
+      this.gameFinalized = false;
       this._persist();
+      this._beginTurnAnalysis();
       this.platform.vibrate?.();
     }
   }
@@ -229,9 +292,58 @@ export class App {
     this.captureFlash = null;
     this.confirmUntil = 0;
     this.error = null;
+    this.analysisToken += 1;
+    this.turnAnalysis = null;
+    this.pendingBefore = null;
+    this.cplSamples = [];
+    this.lastPairHadSample = false;
+    this.gameFinalized = false;
     this.match.reset();
     this.platform.storage?.remove(SESSION_KEY);
+    this._beginTurnAnalysis();
     this.platform.vibrate?.();
+  }
+
+
+  _loadLevel() {
+    const raw = this.platform.storage?.get(LEVEL_KEY);
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? clampLevel(value) : INITIAL_LEVEL;
+  }
+
+  _beginTurnAnalysis() {
+    this.turnAnalysis = null;
+    if (!this.engine.analyzePosition || !this.match.isPlayerTurn || this.match.isOver || this.gameFinalized) {
+      return;
+    }
+    const token = ++this.analysisToken;
+    const fen = this.match.fen;
+    Promise.resolve()
+      .then(() => this.engine.analyzePosition(fen))
+      .then((score) => {
+        if (token !== this.analysisToken) return;
+        if (!this.match.isPlayerTurn || this.match.isOver) return;
+        if (this.match.fen !== fen) return;
+        if (Number.isFinite(score)) this.turnAnalysis = { fen, score };
+      })
+      .catch(() => {
+        /* 分析失败不影响对局 */
+      });
+  }
+
+  _finalizeGame() {
+    if (!this.match.isOver || this.gameFinalized) return;
+    this.gameFinalized = true;
+    const acpl = averageCpl(this.cplSamples);
+    const next = updateLevel(this.level, {
+      acpl,
+      outcome: outcomeFromResult(this.match.result),
+    });
+    if (next !== this.level) {
+      this.level = next;
+      this.platform.storage?.set(LEVEL_KEY, next);
+      this.engine.setLevel?.(next);
+    }
   }
 
   _persist() {
@@ -252,6 +364,8 @@ export class App {
     const restored = data ? Match.fromSession(data) : null;
     if (!restored || !restored.hasPosition) return;
     this.match = restored;
+    this.lastPairHadSample = false;
+    this.gameFinalized = this.match.isOver;
     if (this.match.isAiTurn) {
       this.thinking = true;
       this._runAi();

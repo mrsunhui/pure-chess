@@ -1,4 +1,4 @@
-# 设计笔记 · v0.2
+# 设计笔记 · v0.3
 
 ## 1. 一句话哲学，以及一处修订
 
@@ -54,10 +54,10 @@ v0.1 采用的修订版判据：
 
 ## 5. AI 与匹配
 
-M3 接 Stockfish asm.js 单线程（`stockfish.js@10.0.2`），失败时退回本地陪练。
+M3 接 Stockfish asm.js 单线程（`stockfish.js@10.0.2`），失败时退回本地陪练。M4 第一版在外面加隐藏档位与人类失误层（详见 `docs/m4-matching.md`）。
 
 - 1.51 MB 纯 JS，不需要 WASM/SharedArrayBuffer，Worker 即可；
-- `Skill Level 6` + 700ms/步 + `Hash 16`；**不要下发 `Threads`**，这个构建会卡住握手；
+- `Skill Level` 由隐藏档位决定（初始 level 4 → Skill 7），700ms/步 + `Hash 16`；**不要下发 `Threads`**，这个构建会卡住握手；
 - 引擎不提交，`npm run engine:install` 下载；GPLv3；
 - `FallbackEngine` 在首次失败后永久切本地，不每一步重复等超时；
 - 应用启动即 `warmup()`，把握手藏在玩家第一手思考时间里。
@@ -69,17 +69,19 @@ M3 接 Stockfish asm.js 单线程（`stockfish.js@10.0.2`），失败时退回�
 - 在接近最优的着法里按 skill 做温度采样；
 - 主线程分片计算，每片约 10–30ms。
 
-`src/core/uci-engine.js` 是最终形态的接口：注入 Worker，`init()` 后 `chooseMove(fen)`；支持 `UCI_LimitStrength`、`UCI_Elo`、`Skill Level` 等 `setoption`。UI 不需要知道背后是哪个引擎。
+`src/core/uci-engine.js` 是最终形态的接口：注入 Worker，`init()` 后 `chooseMove(fen)` / `search(fen)`；支持 `UCI_LimitStrength`、`UCI_Elo`、`Skill Level`、`MultiPV` 等 `setoption`。UI 不需要知道背后是哪个引擎。
+
+M4 第一版：隐藏 1–10 档 → Skill Level + 人类失误层；用户回合后台分析 220ms 取 `beforeUser`，AI 搜索取 `afterAi`，`CPL = max(0, beforeUser + afterAi)`；跳过开局前 6 个半回合，样本 ≥ 6 时截尾 10%，局间 0.7/0.3 更新。参数未用真人校准。
 
 ### 待验证的假设
 
-1. 这个 asm.js 构建没有 `UCI_Elo`，只有 `Skill Level`。Stockfish 的「限强」是引擎式变弱，不是人类式失误；M4 需要真人校准 + 引擎外的人类失误层（MultiPV + cp loss 温度采样 + 小开局库）。
+1. 这个 asm.js 构建没有 `UCI_Elo`，只有 `Skill Level`。Stockfish 的「限强」是引擎式变弱，不是人类式失误；M4 第一版已加 MultiPV 采样 + 小开局库，但**仍需真人校准**。
 2. CPL 估算会被对手强度和开局背谱污染；评估应跳过开局，用中位数/截尾均值抗噪，不能假设 5 局就稳定收敛。
 3. 固定 3 秒不是「更强」，只是「更慢」；在限强模式下尤其如此。
 
 ## 6. 状态与存档
 
-- 只存一个 `session`：`{ fen, moves, lastMove }`。
+- 存 `session`（`{ fen, moves, lastMove }`）和一个隐藏的 `level` 数字；没有其它用户数据。
 - 优先用着法历史重放恢复，这样悔棋、三次重复、五十回合都能恢复；FEN 仅作兜底。
 - 复活后如果轮到 AI，自动继续思考。
 - 没有棋力数字、没有账号、没有云。
@@ -91,6 +93,8 @@ M3 接 Stockfish asm.js 单线程（`stockfish.js@10.0.2`），失败时退回�
 | Stockfish 1.5 MB asm.js 在真机 Worker 里加载慢/被限制 | 首步卡顿或不可用 | 微信开发者工具真机验证；失败则回退 LocalEngine/分包预加载 |
 | 引擎在主包占 1.5 MB | 主包不再「极小」 | M5 移入分包，预下载 + Worker 预热 |
 | 无 `UCI_Elo`，Skill Level 与真人水平不一一对应 | 低水平/高水平都可能不准 | 真人校准 + 档位映射 + 人类失误层 |
+| CPL 分析 220ms vs AI 搜索 700ms 深度不一致 | 档位估计有系统偏差 | 固定 depth、同时间分析、真人回归 |
+| 档位表/温度/最大损失是拍的 | 可能过强或过弱 | 用 ACPL/胜负/主观拟人度校准 |
 | CPL 噪声与对手依赖 | 自动匹配不准 | 离线模拟用户测试台、真人校准、贝叶斯/档位方案 |
 | GPLv3 与「无关于页」冲突 | 发布合规 | 许可证只放发布页/隐私页，游戏内不放二级页面 |
 | 微信类目/软著/备案 | 无法上线 | M5 前确认 |

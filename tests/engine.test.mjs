@@ -32,6 +32,15 @@ test('主引擎失败后永久切到兜底，不重复等待', async () => {
   assert.equal(fallbackCalls, 2);
 });
 
+test('主引擎失败时把对局上下文传给兜底', async () => {
+  const seen = [];
+  const primary = { name: 'stockfish', chooseMove: async () => { throw new Error('down'); } };
+  const fallback = { name: 'local', chooseMove: async (fen, context) => { seen.push(context); return { from: 'a2', to: 'a3' }; } };
+  const engine = new FallbackEngine(primary, fallback);
+  await engine.chooseMove('fen', { ply: 3 });
+  assert.deepEqual(seen[0], { ply: 3 });
+});
+
 test('主引擎返回空着法时兜底', async () => {
   const primary = { name: 'stockfish', chooseMove: async () => null };
   const fallback = { name: 'local', chooseMove: async () => ({ from: 'a2', to: 'a3' }) };

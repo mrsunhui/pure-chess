@@ -111,8 +111,10 @@ setoption name Threads value 1
 ### 5.3 棋力与拟人
 
 - `Skill Level 6` + 700 ms 在开局会走 `...d5`/`...Nc6` 这类正常着法，但仍然偏「引擎味」；
+  （M4 后已改为隐藏档位 + 人类失误层，见 `docs/m4-matching.md`。）
+- M4 后 bundle 约 83 KB；M0 表格里的 75 KB 是接入 HumanEngine 前的快照。
 - 没有 `UCI_Elo`，不能直接套 PRD 的 `UCI_LimitStrength + UCI_Elo`；
-- M4 的自动匹配应改为：**CPL/结果 → 水平档位 → `Skill Level` + 人类失误层（MultiPV + cp loss 温度采样 + 小开局库）**；
+- M4 第一版已按「CPL/结果 → 水平档位 → `Skill Level` + 人类失误层（MultiPV + cp loss 温度采样 + 小开局库）」实现，详见 `docs/m4-matching.md`；
 - `UciEngine` 仍保留 `setoption` 通用能力，未来换支持 `UCI_Elo` 的构建不用改 UI。
 
 ### 5.4 GPLv3

@@ -1,0 +1,99 @@
+/**
+ * 隐藏水平档位。
+ *
+ * 用户永远看不到数字。系统只记一个 1–10 的 level，用来决定：
+ *  - Stockfish 的 Skill Level；
+ *  - 人类失误层的温度/允许损失；
+ *  - 开局库使用概率（目前只在 AI 第一手用）。
+ *
+ * 每局结束更新一次，局中不调。CPL 只是估计值，不追求真 Elo。
+ */
+
+export const MIN_LEVEL = 1;
+export const MAX_LEVEL = 10;
+export const INITIAL_LEVEL = 4;
+
+export function clampLevel(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return INITIAL_LEVEL;
+  return Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, Math.round(n * 10) / 10));
+}
+
+/** 平均每步 centipawn loss → 观察到的水平档位（粗表，待真人校准）。 */
+export function acplToLevel(acpl) {
+  if (!Number.isFinite(acpl) || acpl < 0) return null;
+  if (acpl <= 20) return 10;
+  if (acpl <= 35) return 9;
+  if (acpl <= 55) return 8;
+  if (acpl <= 80) return 7;
+  if (acpl <= 110) return 6;
+  if (acpl <= 150) return 5;
+  if (acpl <= 200) return 4;
+  if (acpl <= 270) return 3;
+  if (acpl <= 380) return 2;
+  return 1;
+}
+
+/** 1–10 → Stockfish Skill Level 0–20。 */
+export function skillForLevel(level) {
+  const l = clampLevel(level);
+  return Math.max(1, Math.min(20, Math.round(1 + ((l - 1) * 19) / 9)));
+}
+
+/**
+ * 一局结束后的平滑更新。acpl 可为 null（没有可靠分析，只看胜负）。
+ * 更新幅度刻意小：一局不能说明太多。
+ */
+export function updateLevel(level, { acpl = null, outcome = 'draw' } = {}) {
+  const current = clampLevel(level);
+  const observed = acplToLevel(acpl);
+  let next = observed == null ? current : current * 0.7 + observed * 0.3;
+  if (outcome === 'win') next += 0.2;
+  else if (outcome === 'loss') next -= 0.2;
+  return clampLevel(next);
+}
+
+/** 把终局描述转成 win/loss/draw（从用户视角）。 */
+export function outcomeFromResult(result) {
+  if (!result) return 'draw';
+  if (result.kind === 'checkmate') {
+    return result.subtitle === '你获胜了' ? 'win' : 'loss';
+  }
+  return 'draw';
+}
+
+/**
+ * CPL：beforeUser 是用户走子前、从用户视角的评分；
+ * afterAi 是用户走子后、从 AI 视角的评分。
+ * 用户走子后的评分 = -afterAi，所以 CPL = beforeUser - (-afterAi)。
+ */
+export function cplFromScores(beforeUser, afterAi) {
+  if (!Number.isFinite(beforeUser) || !Number.isFinite(afterAi)) return null;
+  return Math.max(0, Math.min(1000, beforeUser + afterAi));
+}
+
+/** 抗噪的平均 CPL：样本足够时去掉首尾 10%。 */
+export function averageCpl(samples) {
+  if (!Array.isArray(samples) || samples.length === 0) return null;
+  const sorted = samples.filter(Number.isFinite).slice().sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  const trim = sorted.length >= 6 ? Math.floor(sorted.length * 0.1) : 0;
+  const kept = sorted.slice(trim, sorted.length - trim);
+  return kept.reduce((a, b) => a + b, 0) / kept.length;
+}
+
+/** 给 HumanEngine 用的档位参数。 */
+export function profileForLevel(level) {
+  const l = clampLevel(level);
+  const weakness = 10 - l;
+  return {
+    level: l,
+    skill: skillForLevel(l),
+    movetime: 700,
+    analyzeMs: 220,
+    multipv: 4,
+    temperature: 10 + weakness * 9,
+    maxLoss: 24 + weakness * 28,
+    blunderChance: weakness * 0.012,
+  };
+}

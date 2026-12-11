@@ -2,7 +2,7 @@
 
 > 打开即棋盘，安静地下。
 
-一个不登录、不联网、没有菜单、没有难度的国际象棋人机对弈小游戏。当前是 **v0.2 可玩骨架**：规则、棋盘、交互、Stockfish AI（未安装引擎时自动退回本地陪练）、自动存档，以及 Web / 微信小游戏双端壳。
+一个不登录、不联网、没有菜单、没有难度的国际象棋人机对弈小游戏。当前是 **v0.3 可玩骨架**：规则、棋盘、交互、Stockfish AI（未安装引擎时自动退回本地陪练）、隐藏水平档位、自动存档，以及 Web / 微信小游戏双端壳。
 
 ![预览](docs/preview.png)
 
@@ -10,7 +10,9 @@
 
 - **完整规则**：基于 chess.js，合法走法、将军、将死、逼和、王车易位、吃过路兵、兵升变（默认后）、三次重复、五十回合、子力不足。
 - **点两点走子**：点选己方棋子 → 合法点/吃子环 → 点落点。支持最后一手高亮、将军王格、选中态、150ms 落子动画、吃子闪现。
-- **Stockfish AI**：执行过 `engine:install` 后默认使用单线程 asm.js Stockfish（`Skill Level 6`，700ms/步）；未安装或 Worker 失败时自动退回本地陪练。
+- **Stockfish AI**：执行过 `engine:install` 后默认使用单线程 asm.js Stockfish；未安装或 Worker 失败时自动退回本地陪练。
+- **隐藏自适应**：内部维护 1–10 档，用户永远看不到；每局结束根据 CPL/胜负平滑更新，下一局生效。
+- **人类失误层**：Stockfish `MultiPV 4` + cp 损失温度采样 + 第一手小开局库，减少「引擎味」。
 - **本地兜底 AI**：2 层 alpha-beta + 吃子延伸 + 材料/位置评估 + 按 skill 采样；每步 0.65–1.1 秒随机节奏。
 - **悔棋**：单击执行，撤回双方各一步，无确认、无次数限制；AI 思考中/终局/开局未走子时禁用。
 - **新对局**：进行中第一次点击变为红色「再点一次确认」，2.5 秒内再点才重置；终局/未开局时单击直接重置。
@@ -33,7 +35,7 @@ npm run dev              # http://127.0.0.1:5173
 ```bash
 npm run build:web  # 构建到 dist/
 npm run serve      # 预览 dist/
-npm test           # 规则 / AI / UCI / 引擎兜底单元测试（21 项）
+npm test           # 规则 / AI / UCI / 档位 / 人类失误层单元测试（30 项）
 npm run qa         # 构建 + 浏览器交互 QA + Stockfish QA + 微信 bundle mock QA
 ```
 
@@ -50,9 +52,11 @@ npm run build:wechat
 
 1. 微信开发者工具「导入项目」→ 目录选 `wechat/`。
 2. `wechat/project.config.json` 里的 `appid` 是 `touristappid`，正式发布前换成自己的小游戏 AppID。
-3. 装了引擎后，构建会把 `stockfish.js` 复制到 `wechat/workers/`；主包约 1.62 MB（bundle 75 KB + 引擎 1.51 MB + 许可 35 KB），仍在 4 MB 主包限制内。
+3. 装了引擎后，构建会把 `stockfish.js` 复制到 `wechat/workers/`；主包约 1.63 MB（bundle 83 KB + 引擎 1.51 MB + 许可 35 KB），仍在 4 MB 主包限制内。
 
 > 已用 Playwright + `wx` mock（含 `wx.createWorker` 的 `onMessage` 接口）验证入口、Canvas、触摸走子和 Stockfish Worker；**还没有在微信开发者工具/真机上跑过**。下一步必须在真机验证 Worker 加载 1.5 MB JS、Canvas 2D、字体、触摸坐标、首启和内存。详见 [`docs/m0-engine-spike.md`](docs/m0-engine-spike.md)。
+
+隐藏档位/CPL/人类失误层的公式、局限与校准计划见 [`docs/m4-matching.md`](docs/m4-matching.md)。
 
 ## 目录
 
@@ -79,7 +83,7 @@ src/
 wechat/                     微信小游戏壳 + 构建产物
 scripts/                    构建、预览、QA、棋子数据生成
 tests/                      node:test 单元测试
-docs/                       设计决定、M0 引擎报告、预览图
+docs/                       设计决定、M0 引擎报告、M4 匹配说明、预览图
 public/engine/              可选引擎资产（不提交；engine:install 下载）
 ```
 
@@ -97,11 +101,14 @@ public/engine/              可选引擎资产（不提交；engine:install 下�
 | 底栏高度 72 + 安全区，而不是「64–72 含安全区」 | iPhone 安全区 34pt + 最小触控 44pt，至少 78pt |
 | Stockfish 用 asm.js 单线程，而不是 WASM/NNUE | 实测无 WebAssembly/SharedArrayBuffer 也能跑；1.51 MB，微信 Worker 兼容面最大；代价是没有 `UCI_Elo` |
 | 用 `Skill Level 0–20` 而不是 `UCI_Elo` | 这个构建不支持 `UCI_Elo`；M4 在 Skill Level 上再加人类失误层 |
+| 隐藏 1–10 档，而不是显示 Elo | 没有真人校准，数字是假精确；用户只需要「对手刚好」 |
+| CPL 跳过开局 + 截尾平均 | 开局背谱和深浅搜索差会污染估计；单步上限 1000 |
 
 ## 还没做
 
 - **微信真机/开发者工具验证**：Worker 加载 1.5 MB JS、首启、内存、帧率；目前只有浏览器 mock。
-- **自动棋力匹配**：CPL 评估、水平档位、局间平滑、人类失误层全部未接；当前固定 `Skill Level 6`。
+- **真人校准**：10–20 位用户、5–10 局/人，重标 ACPL→档位表；见 `docs/m4-matching.md`。
+- **自动棋力匹配的校准**：第一版已接（隐藏档位 + CPL + 人类失误层），但参数未用真人校准；深度/对手依赖仍是噪声源。
 - **升变选择**：当前默认升后；长按选择是 P1，且和「单击执行一切」有冲突，建议做成就地四子小面板。
 - **音效 / 拖拽 / 翻转 / 棋谱 / 计时器**：按 v1.0 的否决记录，暂不做。
 - **分包加载引擎**：当前引擎在主包，M5 移到分包。
@@ -111,7 +118,7 @@ public/engine/              可选引擎资产（不提交；engine:install 下�
 ## 下一步（按风险排序）
 
 1. **M3 真机收尾**：微信开发者工具导入 `wechat/`，真机验证 Worker/首启/内存/帧率；失败则回退或换引擎。
-2. **M4 匹配**：CPL 评估管道（跳过开局、截尾均值、对手强度修正）、水平档位、`Skill Level` + 人类失误层；`UCI_Elo` 留给未来支持它的构建。
+2. **M4 校准**：用真人数据重标 ACPL→档位表；对比固定 Skill 与档位 + 失误层的 ACPL/失误率/主观拟人度。
 3. **M5 打磨**：引擎移入分包、升变小面板、GPL/素材署名、微信合规。
 
 ## 许可
@@ -119,4 +126,4 @@ public/engine/              可选引擎资产（不提交；engine:install 下�
 - 代码：MIT（见 `LICENSE`）。
 - 棋子图形：Colin M. L. Burnett（Cburnett），Wikimedia Commons，CC BY-SA 3.0；详见 `assets/pieces/README.md` 与 `NOTICE`。
 - chess.js：MIT。
-- Stockfish：GPLv3。当前未随包分发；接入时必须在发布页/游戏详情页提供来源与许可声明，并满足 GPL 的源码提供要求。
+- Stockfish：GPLv3。仓库不提交引擎；`engine:install` 只下载到本地。构建微信包时如果带上引擎，分发物就受 GPLv3 约束，必须在发布页/游戏详情页提供来源、许可证与对应源码的获取方式。

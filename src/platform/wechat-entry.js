@@ -3,6 +3,7 @@ import { createWechatPlatform } from './wechat.js';
 import { LocalEngine } from '../core/ai.js';
 import { UciEngine } from '../core/uci-engine.js';
 import { FallbackEngine } from '../core/engine.js';
+import { HumanEngine } from '../core/human-engine.js';
 
 function createEngine(wxApi) {
   // 构建时由 scripts/build-wechat.mjs 注入；引擎文件不存在时为 false。
@@ -14,10 +15,10 @@ function createEngine(wxApi) {
     const uci = new UciEngine(worker, {
       movetime: 700,
       initTimeout: 12000,
-      options: { 'Skill Level': 6, Hash: 16 },
+      options: { Hash: 16 },
     });
     uci.warmup();
-    return new FallbackEngine(uci, new LocalEngine());
+    return new FallbackEngine(new HumanEngine(uci), new LocalEngine());
   } catch {
     return new LocalEngine();
   }
