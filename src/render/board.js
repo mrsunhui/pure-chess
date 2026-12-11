@@ -422,12 +422,6 @@ function drawThinking(ctx, layout, now) {
   const x = (layout.width - width) / 2;
   const y = Math.max(layout.safeTop + 18, layout.board.y - 43);
 
-  ctx.fillStyle = THEME.paper;
-  ctx.fillRect(x, y, width, height);
-  ctx.strokeStyle = THEME.terminalBorder;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
-
   ctx.fillStyle = THEME.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
