@@ -120,3 +120,8 @@
 ## 纯文字美化版
 
 `text-beautified.png` / `text-beautified-confirm.png`：300×44 居中纯文字操作条，16px 宋体，短中缝，无图标。
+
+
+## 凹字预览
+
+`compare-deboss.png`：锐利文字 vs 墨色凹印预览。16px 下凹印会损失锐度，代码暂未落地。
