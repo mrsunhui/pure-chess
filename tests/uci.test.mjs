@@ -110,3 +110,23 @@ test('UCI 搜索可被 cancel，并发送 stop', async () => {
   assert.equal(result.move.from, 'e2');
   engine.dispose();
 });
+
+
+class ErrorInitWorker {
+  constructor() {
+    this.listeners = [];
+  }
+  addEventListener(type, callback) {
+    if (type === 'message') this.listeners.push(callback);
+    if (type === 'error') this.errorListener = callback;
+  }
+  postMessage(command) {
+    if (command === 'uci') queueMicrotask(() => this.errorListener?.(new Error('worker boom')));
+  }
+  terminate() {}
+}
+
+test('UCI 握手期间 Worker 报错会快速失败', async () => {
+  const engine = new UciEngine(new ErrorInitWorker(), { initTimeout: 1000 });
+  await assert.rejects(engine.init(), /worker boom/);
+});

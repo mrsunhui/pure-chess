@@ -26,6 +26,8 @@ export class UciEngine {
     this.pending = null;
     this.buffer = [];
     this.candidates = new Map();
+    this._waiter = null;
+    this._waiterReject = null;
     this.currentMultipv = null;
     this.generation = 0;
     this.ready = false;
@@ -235,7 +237,9 @@ export class UciEngine {
   }
 
   _onError(error) {
-    this._settle(null, error instanceof Error ? error : new Error(String(error)));
+    const err = error instanceof Error ? error : new Error(String(error));
+    if (this._waiterReject) this._waiterReject(err);
+    this._settle(null, err);
   }
 
   _settle(value, error) {
@@ -254,12 +258,20 @@ export class UciEngine {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this._waiter = null;
+        this._waiterReject = null;
         reject(new Error('等待 UCI 响应超时'));
       }, timeoutMs);
+      this._waiterReject = (error) => {
+        clearTimeout(timer);
+        this._waiter = null;
+        this._waiterReject = null;
+        reject(error);
+      };
       this._waiter = (line) => {
         if (!predicate(line)) return;
         clearTimeout(timer);
         this._waiter = null;
+        this._waiterReject = null;
         resolve(line);
       };
     });

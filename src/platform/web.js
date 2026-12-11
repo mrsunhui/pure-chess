@@ -125,10 +125,14 @@ export function createWebPlatform(canvas) {
 
   const onHide = (handler) => {
     hideHandler = handler;
+    const hide = () => {
+      activePointer = null;
+      hideHandler?.();
+    };
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') hideHandler?.();
+      if (document.visibilityState === 'hidden') hide();
     });
-    window.addEventListener('pagehide', () => hideHandler?.());
+    window.addEventListener('pagehide', hide);
   };
 
   const onShow = (handler) => {

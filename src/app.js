@@ -172,11 +172,21 @@ export class App {
         startX: event.x,
         startY: event.y,
         candidate: null,
+        control: null,
       };
       const hit = hitTest(this.layout, event.x, event.y);
-      if (hit.type === 'new' || (hit.type === 'undo' && this.match.canUndo)) {
-        this.pressedControl = hit.type;
+      if (hit.type === 'new') {
+        this.pointer.control = 'new';
+        this.pressedControl = 'new';
         this.dirty = true;
+        return;
+      }
+      if (hit.type === 'undo') {
+        this.pointer.control = 'undo';
+        if (this.match.canUndo) {
+          this.pressedControl = 'undo';
+          this.dirty = true;
+        }
         return;
       }
       this.pressedControl = null;
@@ -198,6 +208,8 @@ export class App {
         }
         return;
       }
+      // 起手在操作条上的手势，移出后也不应该变成棋盘手势。
+      if (this.pointer.control) return;
       const distance = Math.hypot(event.x - this.pointer.startX, event.y - this.pointer.startY);
       if (!this.drag && this.pointer.candidate && distance > 6) {
         const from = this.pointer.candidate;
@@ -216,6 +228,7 @@ export class App {
 
     if (event.type === 'up') {
       const control = this.pressedControl;
+      const startedOnControl = this.pointer?.control || null;
       this.pointer = null;
       this.pressedControl = null;
       this.dirty = true;
@@ -227,6 +240,7 @@ export class App {
         }
         return;
       }
+      if (startedOnControl) return;
       if (this.drag) {
         const drag = this.drag;
         this.drag = null;
@@ -324,6 +338,8 @@ export class App {
       this.pendingBefore = null;
       return;
     }
+    // 停掉用户回合的后台分析，避免它占着 UCI 队列拖慢下一步 AI。
+    this.engine.cancel?.();
     this._afterMove(result.move);
     this._persist();
     if (result.phase === PHASE.OVER) {
@@ -450,9 +466,7 @@ export class App {
   }
 
   _newGame() {
-    this.now = this.platform.now();
     this._reset();
-    this.platform.vibrate?.();
   }
 
   _reset() {

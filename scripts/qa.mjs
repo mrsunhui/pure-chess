@@ -135,6 +135,16 @@ try {
   s = await state(page);
   check(s.ply === 2, '从棋盘滑到操作条松手不触发新对局');
 
+  // 从操作条起手滑到棋盘，也不应变成棋盘点击
+  const piece = squarePoint(l2, 'e2');
+  await page.mouse.move(newGamePoint.x, newGamePoint.y);
+  await page.mouse.down();
+  await page.mouse.move(piece.x, piece.y, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+  s = await state(page);
+  check(s.ply === 2 && s.selected === null, '从操作条滑到棋盘不触发选子');
+
   // 单击新对局直接重置
   await page.mouse.click(newGamePoint.x, newGamePoint.y);
   await page.waitForTimeout(150);

@@ -6,9 +6,9 @@
 export const FIRST_REPLY_BOOK = {
   e4: ['e7e5', 'c7c5', 'e7e6', 'c7c6', 'g8f6', 'd7d5'],
   d4: ['d7d5', 'g8f6', 'e7e6', 'c7c5'],
-  g1f3: ['d7d5', 'g8f6', 'c7c5', 'e7e6'],
+  f3: ['d7d5', 'g8f6', 'c7c5', 'e7e6'],
   c4: ['e7e5', 'c7c5', 'g8f6', 'e7e6'],
-  b1c3: ['d7d5', 'g8f6', 'e7e5'],
+  c3: ['d7d5', 'g8f6', 'e7e5'],
   e3: ['e7e5', 'd7d5', 'g8f6'],
   g3: ['d7d5', 'g8f6', 'e7e5'],
   b3: ['e7e5', 'd7d5', 'g8f6'],

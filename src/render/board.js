@@ -2,7 +2,6 @@ import { THEME, FONT } from './theme.js';
 import { drawPiece, drawPieceShadow } from './pieces.js';
 
 const FILES = 'abcdefgh';
-const BAR_CONTENT = 72;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -469,7 +468,6 @@ function drawPromotionPanel(ctx, layout, promotion, now, appearedAt) {
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
   ctx.strokeRect(panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1);
-  ctx.stroke();
 
   const edgeY = panel.side === 'top' ? panel.y + panel.h - 2 : panel.y + 2;
   ctx.fillStyle = palette.main;

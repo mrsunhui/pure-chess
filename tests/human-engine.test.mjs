@@ -94,3 +94,22 @@ test('AI 第二手使用线路库', async () => {
   assert.deepEqual(move, { from: 'b8', to: 'c6', promotion: undefined });
   assert.equal(engine.searches, 0);
 });
+
+
+test('AI 第一手对 Nf3 / Nc3 也使用开局库', async () => {
+  const engine = new FakeEngine([BEST]);
+  const human = new HumanEngine(engine, { level: 4, rng: () => 0 });
+  const nf3 = await human.chooseMove(
+    'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1',
+    { ply: 1, lastMove: { from: 'g1', to: 'f3' } },
+  );
+  assert.deepEqual(nf3, { from: 'd7', to: 'd5', promotion: undefined });
+  assert.equal(engine.searches, 0);
+
+  const nc3 = await human.chooseMove(
+    'rnbqkbnr/pppppppp/8/8/8/2N5/PPPPPPPP/R1BQKBNR b KQkq - 1 1',
+    { ply: 1, lastMove: { from: 'b1', to: 'c3' } },
+  );
+  assert.deepEqual(nc3, { from: 'd7', to: 'd5', promotion: undefined });
+  assert.equal(engine.searches, 0);
+});
