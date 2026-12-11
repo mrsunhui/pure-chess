@@ -149,6 +149,8 @@ const platform = createWechatPlatform();
 try {
   const family = wx.loadFont?.('fonts/terminal-title.ttf');
   if (family) FONT.display = `"${family}", ${FONT.serif}`;
+  const action = wx.loadFont?.('fonts/action-label.ttf');
+  if (action) FONT.action = `"${action}", ${FONT.serif}`;
 } catch {
   /* 字体加载失败就回退系统宋体 */
 }

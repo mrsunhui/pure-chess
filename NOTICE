@@ -14,7 +14,7 @@
 - 作者：Google / Noto 项目
 - 来源：https://fonts.google.com/noto/specimen/Noto+Serif+SC
 - 许可：SIL Open Font License 1.1，全文见 `assets/fonts/OFL.txt`
-- 使用方式：只把终局标题用到的字符子集化到 `assets/fonts/terminal-title.ttf`（约 4.6 KB），标题使用其 Black 字重。
+- 使用方式：只把用到的字符子集化到 `assets/fonts/terminal-title.ttf`（Black，约 4.6 KB）和 `assets/fonts/action-label.ttf`（Medium，约 5.5 KB）。
 
 ## chess.js
 

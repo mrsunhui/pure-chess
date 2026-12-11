@@ -72,6 +72,7 @@ export const THEME = {
 
 export const FONT = {
   display: '"PureChess Display", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif',
+  action: '"PureChess Action", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif',
   serif: '"Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif',
   sans: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
   mono: '"SF Mono", "Menlo", "Consolas", monospace',

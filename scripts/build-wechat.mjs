@@ -24,6 +24,7 @@ await cp(resolve(ROOT, 'assets/fonts/OFL.txt'), resolve(legalDir, 'OFL-NotoSerif
 
 await cp(resolve(ROOT, 'assets/audio/click.wav'), resolve(ROOT, 'wechat/audio/click.wav'));
 await cp(resolve(ROOT, 'assets/fonts/terminal-title.ttf'), resolve(ROOT, 'wechat/fonts/terminal-title.ttf'));
+await cp(resolve(ROOT, 'assets/fonts/action-label.ttf'), resolve(ROOT, 'wechat/fonts/action-label.ttf'));
 const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
 const debug = process.env.PURE_CHESS_DEBUG === '1';
 if (hasEngine) {

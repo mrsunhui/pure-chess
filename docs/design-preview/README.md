@@ -63,7 +63,7 @@
 ## 底栏字体对比
 
 `compare-footer-font.png`：宋体 15 / Sans 14 / Sans 15，常态与确认态。
-最终采用 **Sans 15**；`compare-footer-font.png` 仍保留宋体/ Sans 14 / Sans 15 对比。
+最终没有采用 Sans 15；`compare-actionbar.png` 是 Sans 15 满宽操作栏 vs 纸面轻量操作栏的对比。
 
 
 ## 纸面质感

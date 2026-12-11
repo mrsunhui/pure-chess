@@ -534,22 +534,9 @@ function drawTerminal(ctx, layout, terminal) {
 
 function drawBar(ctx, layout, view) {
   const { bar, newGame, undo } = layout;
-  const barGradient = ctx.createLinearGradient(0, bar.top, 0, bar.top + bar.contentHeight);
-  barGradient.addColorStop(0, THEME.bgTop);
-  barGradient.addColorStop(1, THEME.bgBottom);
-  ctx.fillStyle = barGradient;
-  ctx.fillRect(0, bar.top, layout.width, bar.height);
-
-  ctx.strokeStyle = THEME.hairline;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, bar.top + 0.5);
-  ctx.lineTo(layout.width, bar.top + 0.5);
-  ctx.stroke();
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  font(ctx, 500, 15, FONT.sans);
+  font(ctx, 500, 15, FONT.action);
 
   const confirm = view.confirmUntil > view.now;
   const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';
@@ -576,11 +563,6 @@ function drawBar(ctx, layout, view) {
   ctx.fillText('悔棋', undo.x + undo.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
   ctx.restore();
 
-  ctx.strokeStyle = THEME.hairline;
-  ctx.beginPath();
-  ctx.moveTo(bar.contentX + bar.contentWidth / 2 + 0.5, bar.top + 17);
-  ctx.lineTo(bar.contentX + bar.contentWidth / 2 + 0.5, bar.top + bar.contentHeight - 17);
-  ctx.stroke();
 }
 
 /**
