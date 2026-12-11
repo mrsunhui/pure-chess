@@ -115,3 +115,8 @@
 
 `scheme1-icons.png`：320×44 居中双区操作条，左侧 `+ 新对局`，右侧 `↶ 悔棋`。
 `scheme1-icons-confirm.png`：确认态 `+ 再点一次确认`。
+
+
+## 纯文字美化版
+
+`text-beautified.png` / `text-beautified-confirm.png`：300×44 居中纯文字操作条，16px 宋体，短中缝，无图标。

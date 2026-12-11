@@ -20,7 +20,7 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const groupHeight = boardSize + groupExtra;
   const boardY = Math.max(safeTop + 56, (height - safeBottom - groupHeight) / 2);
   const square = boardSize / 8;
-  const barWidth = Math.min(boardSize - 24, 320);
+  const barWidth = Math.min(boardSize - 24, 300);
   const barX = (width - barWidth) / 2;
   const actionY = boardY + boardSize + actionGap;
   const half = barWidth / 2;
@@ -599,37 +599,6 @@ function drawTerminal(ctx, layout, terminal, now, appearedAt) {
   ctx.restore();
 }
 
-function drawPlusIcon(ctx, cx, cy, color) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.8;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - 5, cy);
-  ctx.lineTo(cx + 5, cy);
-  ctx.moveTo(cx, cy - 5);
-  ctx.lineTo(cx, cy + 5);
-  ctx.stroke();
-}
-
-function drawUndoIcon(ctx, cx, cy, color) {
-  const r = 4.6;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.8;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.arc(cx, cy + 1.5, r, 0, Math.PI, true);
-  ctx.stroke();
-  const lx = cx - r;
-  const ly = cy + 1.5;
-  ctx.beginPath();
-  ctx.moveTo(lx, ly);
-  ctx.lineTo(lx + 4, ly - 3.2);
-  ctx.moveTo(lx, ly);
-  ctx.lineTo(lx + 4, ly + 3.2);
-  ctx.stroke();
-}
-
 function drawBar(ctx, layout, view) {
   const { bar, newGame, undo } = layout;
   const x = bar.contentX;
@@ -669,43 +638,33 @@ function drawBar(ctx, layout, view) {
 
   if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
     const target = view.pressedControl === 'new' ? newGame : undo;
-    ctx.fillStyle = 'rgba(42, 39, 35, 0.05)';
+    ctx.fillStyle = 'rgba(42, 39, 35, 0.06)';
     ctx.fillRect(target.x + 1, y + 1, target.w - 1, h - 2);
   }
 
-  ctx.strokeStyle = 'rgba(42, 39, 35, 0.19)';
+  ctx.strokeStyle = 'rgba(42, 39, 35, 0.16)';
   ctx.beginPath();
-  ctx.moveTo(x + w / 2 + 0.5, y + 8);
-  ctx.lineTo(x + w / 2 + 0.5, y + h - 8);
+  ctx.moveTo(x + w / 2 + 0.5, y + 13);
+  ctx.lineTo(x + w / 2 + 0.5, y + h - 13);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(255, 252, 245, 0.58)';
+  ctx.strokeStyle = 'rgba(255, 252, 245, 0.52)';
   ctx.beginPath();
-  ctx.moveTo(x + w / 2 + 1.5, y + 8);
-  ctx.lineTo(x + w / 2 + 1.5, y + h - 8);
+  ctx.moveTo(x + w / 2 + 1.5, y + 13);
+  ctx.lineTo(x + w / 2 + 1.5, y + h - 13);
   ctx.stroke();
 
-  const parts = [
-    { rect: newGame, icon: 'plus', label, disabled: false, confirm },
-    { rect: undo, icon: 'undo', label: '悔棋', disabled: !undoEnabled, confirm: false },
-  ];
-  for (const part of parts) {
-    font(ctx, 500, 15, FONT.action);
-    const textWidth = ctx.measureText(part.label).width;
-    const groupWidth = 16 + 8 + textWidth;
-    const startX = part.rect.x + (part.rect.w - groupWidth) / 2;
-    const cy = y + h / 2;
-    const color = part.confirm ? THEME.confirm : THEME.ink;
-    ctx.save();
-    if (part.disabled) ctx.globalAlpha = 0.40;
-    if (part.icon === 'plus') drawPlusIcon(ctx, startX + 8, cy, color);
-    else drawUndoIcon(ctx, startX + 8, cy, color);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = color;
-    ctx.fillText(part.label, startX + 24, cy + 0.5);
-    ctx.restore();
-  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  font(ctx, 500, 16, FONT.action);
+  ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
+  ctx.fillText(label, newGame.x + newGame.w / 2, y + h / 2 + 0.5);
+
+  ctx.save();
+  if (!undoEnabled) ctx.globalAlpha = 0.40;
+  ctx.fillStyle = THEME.ink;
+  ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
+  ctx.restore();
 }
 
 
