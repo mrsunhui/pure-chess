@@ -244,7 +244,7 @@ try {
 
   const small = await newPage(320, 568, 2);
   const smallLayout = await layout(small.page);
-  check(smallLayout.board.size <= 300.5, '320px 宽屏幕棋盘不溢出');
+  check(smallLayout.board.size <= 320.5, '320px 宽屏幕棋盘不溢出');
   check(smallLayout.width === 320, '320px 屏幕布局宽正确');
   await small.page.screenshot({ path: resolve(QA, '08-small-320.png') });
   check(small.errors.length === 0, `320px 无页面脚本错误（${small.errors.join(' | ') || '0'}）`);

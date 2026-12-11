@@ -13,7 +13,7 @@ test('手机：棋盘下方一条悬浮操作条', () => {
   assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 22);
   assert.equal(layout.bar.contentX, layout.newGame.x);
   assert.equal(layout.bar.contentWidth, layout.undo.x + layout.undo.w - layout.newGame.x);
-  assert.ok(layout.bar.contentWidth <= 300);
+  assert.ok(layout.bar.contentWidth <= 320);
 });
 
 test('大屏：操作条仍居中且不贴边', () => {

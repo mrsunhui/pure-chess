@@ -10,17 +10,17 @@ const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
-  const margin = Math.max(10, Math.round(width * 0.03));
+  const margin = 0;
   const actionHeight = 44;
   const actionGap = 22;
   const groupExtra = actionHeight + actionGap;
   const available = Math.max(220, height - safeTop - safeBottom - groupExtra - 24);
-  const boardSize = Math.min(width - margin * 2, available * 0.92, 640);
+  const boardSize = Math.min(width - margin * 2, available * 0.92, 720);
   const boardX = (width - boardSize) / 2;
   const groupHeight = boardSize + groupExtra;
   const boardY = Math.max(safeTop + 56, (height - safeBottom - groupHeight) / 2);
   const square = boardSize / 8;
-  const barWidth = Math.min(boardSize - 24, 300);
+  const barWidth = Math.min(boardSize - 24, 320);
   const barX = (width - barWidth) / 2;
   const actionY = boardY + boardSize + actionGap;
   const half = barWidth / 2;
@@ -44,7 +44,10 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
 }
 
 export function terminalCardRect(layout) {
-  const width = Math.min(layout.board.size - 48, layout.board.size >= 420 ? 300 : 260);
+  const width = Math.min(
+    layout.board.size - 48,
+    layout.board.size < 340 ? 240 : layout.board.size >= 420 ? 300 : 260,
+  );
   const height = 108;
   return {
     x: layout.board.x + (layout.board.size - width) / 2,
