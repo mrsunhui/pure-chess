@@ -92,12 +92,12 @@ setoption name Threads value 1
 
 | 项 | 大小 |
 |---|---|
-| 微信主包 bundle | 75 KB / 24 KB gzip |
-| Stockfish asm.js | 1.51 MB / 324 KB gzip |
-| Copying.txt | 35 KB |
-| 合计 | 约 1.62 MB |
+| 微信主包（bundle + 配置） | 约 100 KB |
+| Worker 分包（Stockfish + 桥接） | 1.51 MB / 324 KB gzip |
 
-主包限制通常 4 MB，当前放得下。但「主包保持极小」的目标没有完全满足；M5 应把引擎移入分包，用 `wx.loadSubpackage` 预下载 + `wx.createWorker` 加载。
+`game.json` 已配置 `"workers": { "path": "workers", "isSubpackage": true }`，启动时
+`wx.preDownloadSubpackage({ packageType: 'workers' })` 后台预下载；下载完成前使用本地陪练。
+「主包保持极小」已经做到。
 
 ### 5.2 首启/首步
 
@@ -112,7 +112,7 @@ setoption name Threads value 1
 
 - `Skill Level 6` + 700 ms 在开局会走 `...d5`/`...Nc6` 这类正常着法，但仍然偏「引擎味」；
   （M4 后已改为隐藏档位 + 人类失误层，见 `docs/m4-matching.md`。）
-- M4 后 bundle 约 83 KB；M0 表格里的 75 KB 是接入 HumanEngine 前的快照。
+- M4 后 bundle 约 83 KB，M3 分包后约 87 KB；M0 表格里的 75 KB 是接入 HumanEngine 前的快照。
 - 没有 `UCI_Elo`，不能直接套 PRD 的 `UCI_LimitStrength + UCI_Elo`；
 - M4 第一版已按「CPL/结果 → 水平档位 → `Skill Level` + 人类失误层（MultiPV + cp loss 温度采样 + 小开局库）」实现，详见 `docs/m4-matching.md`；
 - `UciEngine` 仍保留 `setoption` 通用能力，未来换支持 `UCI_Elo` 的构建不用改 UI。
@@ -143,11 +143,11 @@ setoption name Threads value 1
 | 微信开发者工具导入 `wechat/` | **已完成**（模拟器，2026-12-11） |
 | 真机 Worker 加载 1.5 MB JS | 未做 |
 | 真机首启、内存、帧率 | 未做 |
-| 分包加载引擎 | 未做（当前在主包） |
+| Worker 分包 + 预下载 | **已完成**（`isSubpackage: true` + `wx.preDownloadSubpackage`） |
 | `Skill Level` 与真人水平校准 | 未做 |
 | GPL 合规方案 | 未定 |
 
-**下一步（M3 收尾）**：真机跑一局 → 记录首启、首步、内存、帧率；开发者工具已通过，真机若 Worker 不可用，`FallbackEngine` 会退回本地，但那就说明这条路要换。
+**下一步（M3 收尾）**：真机跑一局 → 记录分包下载、首启、首步、内存、帧率；开发者工具已通过，真机若 Worker 不可用，`DeferredEngine`/`FallbackEngine` 会退回本地。
 
 ## 8. 复现
 

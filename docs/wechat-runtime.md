@@ -33,6 +33,27 @@ Canvas 渲染、触摸坐标、新对局二次确认、悔棋、AI 落子、升�
 
 ![微信模拟器升变面板](wechat-promotion-panel.jpg)
 
+## M3 收尾：Worker 分包
+
+`game.json`：
+
+```json
+{ "workers": { "path": "workers", "isSubpackage": true } }
+```
+
+启动时调 `wx.preDownloadSubpackage({ packageType: 'workers' })`，成功后才 `wx.createWorker`。
+下载/初始化期间用本地陪练顶着，`DeferredEngine` 在 UCI 就绪后切到 Stockfish。
+
+实测（微信开发者工具，本地分包）：
+
+| 阶段 | 首次启动 | 第二次启动 |
+|---|---|---|
+| 分包 success + 创建 Worker | 约 10ms | 约 8ms |
+| UCI ready | 约 5.3s | 约 0.9s |
+
+主包约 **100 KB**，Worker 分包约 **1.51 MB**。开发者工具里分包是本地文件，真实网络下载会更慢；
+所以首手如果引擎没就绪，会先用本地，之后自动切 Stockfish。
+
 ## 踩到的四个坑
 
 1. **`game.json` 必须配置 Worker 根目录**
@@ -61,10 +82,11 @@ Canvas 渲染、触摸坐标、新对局二次确认、悔棋、AI 落子、升�
 
 ## 还没验证
 
-- **真机**：Worker 加载 1.5 MB JS、首启、内存、帧率、发热；
+- **真机**：Worker 分包下载、首启、内存、帧率、发热；
 - **微信包上传/提审**、类目/软著/备案；
 - 升变面板已在模拟器里实际点击验证；真机仍需点一次确认。
 - 引擎在模拟器里的 220ms 浅分析约 depth 5–6；真机性能另测。
+- 分包下载/切 Stockfish 期间首手用本地，可能造成一局内棋力轻微跳变；需要真机手感确认。
 
 ## 备注
 
