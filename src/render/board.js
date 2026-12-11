@@ -10,12 +10,12 @@ const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
-  const margin = Math.max(16, Math.round(width * 0.045));
+  const margin = Math.max(10, Math.round(width * 0.03));
   const actionHeight = 44;
   const actionGap = 22;
   const groupExtra = actionHeight + actionGap;
   const available = Math.max(220, height - safeTop - safeBottom - groupExtra - 24);
-  const boardSize = Math.min(width - margin * 2, available * 0.92, 560);
+  const boardSize = Math.min(width - margin * 2, available * 0.92, 640);
   const boardX = (width - boardSize) / 2;
   const groupHeight = boardSize + groupExtra;
   const boardY = Math.max(safeTop + 56, (height - safeBottom - groupHeight) / 2);
@@ -335,7 +335,7 @@ function drawLegalMoves(ctx, layout, legal) {
 
 function drawCoordinates(ctx, layout) {
   const { x, y, square } = layout.board;
-  font(ctx, 500, square < 40 ? 10 : 9, FONT.sans);
+  font(ctx, 500, 10, FONT.sans);
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   for (let file = 0; file < 8; file += 1) {
