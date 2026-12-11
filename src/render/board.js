@@ -364,14 +364,13 @@ function drawPromotionPanel(ctx, layout, promotion) {
   ctx.shadowColor = THEME.terminalShadow;
   ctx.shadowBlur = 22;
   ctx.shadowOffsetY = panel.side === 'top' ? 8 : -8;
-  ctx.fillStyle = THEME.terminalCard;
-  roundRect(ctx, panel.x, panel.y, panel.w, panel.h, 9);
-  ctx.fill();
+  ctx.fillStyle = THEME.paper;
+  ctx.fillRect(panel.x, panel.y, panel.w, panel.h);
   ctx.restore();
 
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
-  roundRect(ctx, panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1, 9);
+  ctx.strokeRect(panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1);
   ctx.stroke();
 
   const edgeY = panel.side === 'top' ? panel.y + panel.h - 2 : panel.y + 2;
