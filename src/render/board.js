@@ -36,6 +36,17 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   };
 }
 
+export function terminalCardRect(layout) {
+  const width = Math.min(layout.board.size - 48, layout.board.size >= 420 ? 300 : 260);
+  const height = 108;
+  return {
+    x: layout.board.x + (layout.board.size - width) / 2,
+    y: layout.board.y + (layout.board.size - height) / 2,
+    w: width,
+    h: height,
+  };
+}
+
 export function squareRect(layout, square) {
   if (!square || square.length < 2) return null;
   const file = FILES.indexOf(square[0]);
@@ -83,7 +94,25 @@ export function promotionPanelLayout(layout, promotion) {
   const isWhite = promotion.color === 'w';
   const pointerX = x + file * square + square / 2;
   const panelX = Math.max(x, Math.min(x + size - width, pointerX - width / 2));
-  const panelY = isWhite ? y - square - 10 : y + size + 10;
+
+  const minY = (layout.safeTop || 0) + 4;
+  const limit = Number.isFinite(layout.bar?.top)
+    ? layout.bar.top
+    : Number.isFinite(layout.height)
+      ? layout.height
+      : y + size + square * 2 + 20;
+  const maxY = limit - square - 4;
+  const topY = y - square - 10;
+  const bottomY = y + size + 10;
+  const topFits = topY >= minY;
+  const bottomFits = bottomY <= maxY;
+  let side = isWhite ? 'top' : 'bottom';
+  if (side === 'top' && !topFits && bottomFits) side = 'bottom';
+  else if (side === 'bottom' && !bottomFits && topFits) side = 'top';
+  else if (!topFits && !bottomFits) {
+    side = y - minY >= maxY - (y + size) ? 'top' : 'bottom';
+  }
+  const panelY = Math.max(minY, Math.min(side === 'top' ? topY : bottomY, maxY));
   return {
     x: panelX,
     y: panelY,
@@ -91,7 +120,7 @@ export function promotionPanelLayout(layout, promotion) {
     h: square,
     cell: square,
     pointerX,
-    side: isWhite ? 'top' : 'bottom',
+    side,
     color: promotion.color,
     from: promotion.from,
     target: promotion.to,
@@ -478,10 +507,7 @@ function drawThinking(ctx, layout, now) {
 }
 
 function drawTerminal(ctx, layout, terminal) {
-  const cardWidth = Math.min(layout.board.size - 48, 260);
-  const cardHeight = 108;
-  const x = layout.board.x + (layout.board.size - cardWidth) / 2;
-  const y = layout.board.y + (layout.board.size - cardHeight) / 2;
+  const { x, y, w: cardWidth, h: cardHeight } = terminalCardRect(layout);
   const center = x + cardWidth / 2;
   const isError = terminal.kind === 'error';
   const win = terminal.kind === 'checkmate' && terminal.subtitle === '你获胜了';
@@ -523,7 +549,7 @@ function drawBar(ctx, layout, view) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  font(ctx, 500, 15, FONT.serif);
+  font(ctx, 500, 15, FONT.sans);
 
   const confirm = view.confirmUntil > view.now;
   const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';

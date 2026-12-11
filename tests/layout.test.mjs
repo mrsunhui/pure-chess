@@ -25,3 +25,28 @@ test('320px 小屏不溢出', () => {
   assert.ok(layout.board.x >= 0);
   assert.ok(layout.board.x + layout.board.size <= 320);
 });
+
+test('终局卡在手机上 260，平板 300', async () => {
+  const { terminalCardRect } = await import('../src/render/board.js');
+  const phone = computeLayout(390, 844, 0, 0);
+  const tablet = computeLayout(768, 1024, 0, 0);
+  const small = computeLayout(320, 568, 0, 0);
+  assert.equal(terminalCardRect(phone).w, 260);
+  assert.equal(terminalCardRect(tablet).w, 300);
+  assert.equal(terminalCardRect(small).w, 240);
+});
+
+test('上方空间不足时升变面板翻到棋盘下方', async () => {
+  const { promotionPanelLayout } = await import('../src/render/board.js');
+  const short = {
+    width: 390,
+    height: 600,
+    safeTop: 0,
+    safeBottom: 0,
+    board: { x: 16, y: 30, size: 400, square: 50 },
+    bar: { top: 550 },
+  };
+  const panel = promotionPanelLayout(short, { from: 'b7', to: 'b8', color: 'w' });
+  assert.equal(panel.side, 'bottom');
+  assert.ok(panel.y + panel.h <= short.bar.top);
+});
