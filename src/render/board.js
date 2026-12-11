@@ -10,7 +10,7 @@ const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
-  const margin = 0;
+  const margin = width >= 600 ? 24 : 8;
   const actionHeight = 44;
   const actionGap = 22;
   const groupExtra = actionHeight + actionGap;

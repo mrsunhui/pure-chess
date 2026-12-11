@@ -97,4 +97,4 @@
 
 ## 棋盘放大
 
-`compare-board-full.png`：366/300 vs 390/320 满宽。手机棋盘贴左右边，平板上限 720。
+`compare-board-8px.png`：满宽 390 vs 留 8px 的 374。手机留 8px，平板上限 720。
