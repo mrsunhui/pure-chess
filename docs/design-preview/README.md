@@ -63,7 +63,7 @@
 ## 底栏字体对比
 
 `compare-footer-font.png`：宋体 15 / Sans 14 / Sans 15，常态与确认态。
-最终采用两枚悬浮纸按钮；`compare-floating-buttons.png` 是纯文字轻量操作 vs 悬浮纸按钮的对比。
+最终采用一条悬浮在棋盘下方的长操作条；`compare-longbar.png` 是两枚独立按钮 vs 长操作条的对比。
 
 
 ## 纸面质感

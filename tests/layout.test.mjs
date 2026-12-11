@@ -2,31 +2,36 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeLayout } from '../src/render/board.js';
 
-test('手机使用居中的悬浮操作按钮', () => {
+test('手机：棋盘下方一条悬浮操作条', () => {
   const layout = computeLayout(390, 844, 0, 0);
   assert.ok(layout.newGame.x > 0);
   assert.ok(layout.undo.x + layout.undo.w < 390);
-  assert.equal(layout.newGame.h, 46);
-  assert.equal(layout.newGame.w, 132);
-  assert.equal(layout.undo.x - (layout.newGame.x + layout.newGame.w), 12);
+  assert.equal(layout.newGame.h, 48);
+  assert.equal(layout.newGame.y, layout.undo.y);
+  assert.equal(layout.newGame.w, layout.undo.w);
+  assert.equal(layout.newGame.x + layout.newGame.w, layout.undo.x);
+  assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 22);
   assert.equal(layout.bar.contentX, layout.newGame.x);
   assert.equal(layout.bar.contentWidth, layout.undo.x + layout.undo.w - layout.newGame.x);
+  assert.ok(layout.bar.contentWidth <= 320);
 });
 
-test('大屏悬浮按钮仍居中且不贴边', () => {
+test('大屏：操作条仍居中且不贴边', () => {
   const layout = computeLayout(768, 1024, 0, 0);
   assert.ok(layout.newGame.x > 0);
   assert.ok(layout.undo.x + layout.undo.w < 768);
   assert.ok(layout.newGame.w >= 44);
+  assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 22);
 });
 
-test('320px 小屏按钮不溢出', () => {
+test('320px 小屏：操作条不溢出', () => {
   const layout = computeLayout(320, 568, 0, 0);
   assert.ok(layout.newGame.x > 0);
   assert.ok(layout.undo.x + layout.undo.w < 320);
-  assert.ok(layout.newGame.w >= 112);
+  assert.ok(layout.newGame.w >= 100);
   assert.ok(layout.board.x >= 0);
   assert.ok(layout.board.x + layout.board.size <= 320);
+  assert.ok(layout.newGame.y + layout.newGame.h <= 568);
 });
 
 test('终局卡在手机上 260，平板 300', async () => {

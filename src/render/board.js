@@ -11,19 +11,19 @@ const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const margin = Math.max(16, Math.round(width * 0.045));
-  const barHeight = BAR_CONTENT + safeBottom;
-  const barTop = height - barHeight;
-  const available = Math.max(220, height - safeTop - barHeight - 24);
+  const actionHeight = 48;
+  const actionGap = 22;
+  const groupExtra = actionHeight + actionGap;
+  const available = Math.max(220, height - safeTop - safeBottom - groupExtra - 24);
   const boardSize = Math.min(width - margin * 2, available * 0.92, 560);
   const boardX = (width - boardSize) / 2;
-  const boardY = Math.max(safeTop + 56, (height - barHeight - boardSize) / 2);
+  const groupHeight = boardSize + groupExtra;
+  const boardY = Math.max(safeTop + 56, (height - safeBottom - groupHeight) / 2);
   const square = boardSize / 8;
-  const actionHeight = 46;
-  const actionGap = 12;
-  const actionWidth = Math.min(132, Math.max(112, (width - margin * 2 - actionGap) / 2));
-  const actionTotal = actionWidth * 2 + actionGap;
-  const actionX = (width - actionTotal) / 2;
-  const actionY = height - safeBottom - 24 - actionHeight;
+  const barWidth = Math.min(boardSize - 24, 320);
+  const barX = (width - barWidth) / 2;
+  const actionY = boardY + boardSize + actionGap;
+  const half = barWidth / 2;
 
   return {
     width,
@@ -31,9 +31,15 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
     safeTop,
     safeBottom,
     board: { x: boardX, y: boardY, size: boardSize, square },
-    bar: { top: actionY - 22, height: actionHeight + 46, contentHeight: actionHeight, contentX: actionX, contentWidth: actionTotal },
-    newGame: { x: actionX, y: actionY, w: actionWidth, h: actionHeight },
-    undo: { x: actionX + actionWidth + actionGap, y: actionY, w: actionWidth, h: actionHeight },
+    bar: {
+      top: actionY,
+      height: actionHeight,
+      contentHeight: actionHeight,
+      contentX: barX,
+      contentWidth: barWidth,
+    },
+    newGame: { x: barX, y: actionY, w: half, h: actionHeight },
+    undo: { x: barX + half, y: actionY, w: half, h: actionHeight },
   };
 }
 
@@ -533,58 +539,62 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.fillText(subtitle, center, y + 76);
 }
 
-function drawActionButton(ctx, rect, label, { disabled = false, pressed = false, confirm = false } = {}) {
-  const y = rect.y + (pressed ? 1 : 0);
+function drawBar(ctx, layout, view) {
+  const { bar, newGame, undo } = layout;
+  const x = bar.contentX;
+  const y = bar.top;
+  const w = bar.contentWidth;
+  const h = bar.contentHeight;
+  const confirm = view.confirmUntil > view.now;
+  const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';
+  const undoEnabled = view.match.canUndo;
+
   ctx.save();
-  if (!disabled) {
-    ctx.shadowColor = 'rgba(40, 34, 27, 0.14)';
-    ctx.shadowBlur = pressed ? 6 : 12;
-    ctx.shadowOffsetY = pressed ? 2 : 4;
-  }
-  ctx.fillStyle = disabled ? 'rgba(247, 242, 232, 0.50)' : THEME.paper;
-  ctx.fillRect(rect.x, y, rect.w, rect.h);
+  ctx.shadowColor = 'rgba(40, 34, 27, 0.14)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 5;
+  ctx.fillStyle = THEME.paper;
+  ctx.fillRect(x, y, w, h);
   ctx.restore();
 
-  ctx.strokeStyle = disabled ? THEME.hairline : THEME.terminalBorder;
+  ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
-  ctx.strokeRect(rect.x + 0.5, y + 0.5, rect.w - 1, rect.h - 1);
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 
-  if (!disabled) {
-    ctx.strokeStyle = 'rgba(255, 252, 245, 0.62)';
-    ctx.beginPath();
-    ctx.moveTo(rect.x + 1.5, y + 1.5);
-    ctx.lineTo(rect.x + rect.w - 1.5, y + 1.5);
-    ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 252, 245, 0.62)';
+  ctx.beginPath();
+  ctx.moveTo(x + 1.5, y + 1.5);
+  ctx.lineTo(x + w - 1.5, y + 1.5);
+  ctx.stroke();
+
+  if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
+    const target = view.pressedControl === 'new' ? newGame : undo;
+    ctx.fillStyle = 'rgba(42, 39, 35, 0.035)';
+    ctx.fillRect(target.x + 1, y + 1, target.w - 1, h - 2);
   }
+
+  ctx.strokeStyle = THEME.hairline;
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2 + 0.5, y + 10);
+  ctx.lineTo(x + w / 2 + 0.5, y + h - 10);
+  ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   font(ctx, 500, 15, FONT.action);
-  if (disabled) {
+  ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
+  ctx.fillText(label, newGame.x + newGame.w / 2, y + h / 2 + 0.5);
+
+  if (undoEnabled) {
+    ctx.fillStyle = THEME.ink;
+    ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
+  } else {
     ctx.save();
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = THEME.ink;
-    ctx.fillText(label, rect.x + rect.w / 2, y + rect.h / 2 + 0.5);
+    ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
     ctx.restore();
-  } else {
-    ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
-    ctx.fillText(label, rect.x + rect.w / 2, y + rect.h / 2 + 0.5);
   }
-}
-
-function drawBar(ctx, layout, view) {
-  const { newGame, undo } = layout;
-  const confirm = view.confirmUntil > view.now;
-  const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';
-  const undoEnabled = view.match.canUndo;
-  drawActionButton(ctx, newGame, label, {
-    pressed: view.pressedControl === 'new',
-    confirm,
-  });
-  drawActionButton(ctx, undo, '悔棋', {
-    disabled: !undoEnabled,
-    pressed: view.pressedControl === 'undo',
-  });
 }
 
 
