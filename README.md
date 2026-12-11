@@ -37,6 +37,8 @@ npm run qa         # 构建 + 浏览器交互 QA + 微信 bundle mock QA
 
 ## 微信小游戏
 
+仓库里已带一份构建产物；改代码后重新执行：
+
 ```bash
 npm run build:wechat
 ```
