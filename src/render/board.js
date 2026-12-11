@@ -109,17 +109,6 @@ export function promotionHit(layout, promotion, px, py) {
   return panel.types[index] || null;
 }
 
-function roundRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
 function font(ctx, weight, size, family) {
   ctx.font = `${weight} ${size}px ${family}`;
 }
@@ -139,8 +128,7 @@ function drawBoardBase(ctx, layout) {
   ctx.shadowBlur = 22;
   ctx.shadowOffsetY = 9;
   ctx.fillStyle = THEME.boardLight;
-  roundRect(ctx, x, y, size, size, 5);
-  ctx.fill();
+  ctx.fillRect(x, y, size, size);
   ctx.restore();
 }
 
@@ -178,8 +166,7 @@ function drawSelection(ctx, layout, selected, color) {
   ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
   ctx.strokeStyle = palette.main;
   ctx.lineWidth = 2.4;
-  roundRect(ctx, rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5, 3);
-  ctx.stroke();
+  ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5);
 }
 
 function drawCheck(ctx, layout, checkSquare, turn) {
@@ -194,12 +181,10 @@ function drawCheck(ctx, layout, checkSquare, turn) {
   ctx.globalAlpha = 0.82;
   ctx.lineWidth = 4.6;
   ctx.strokeStyle = 'rgba(248, 243, 233, 0.85)';
-  roundRect(ctx, rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4, 4);
-  ctx.stroke();
+  ctx.strokeRect(rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4);
   ctx.lineWidth = 2;
   ctx.strokeStyle = palette.main;
-  roundRect(ctx, rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4, 4);
-  ctx.stroke();
+  ctx.strokeRect(rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4);
   ctx.globalAlpha = 1;
 }
 
@@ -351,8 +336,7 @@ function drawPromotionOrigin(ctx, layout, promotion) {
   ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
   ctx.strokeStyle = palette.main;
   ctx.lineWidth = 2.4;
-  roundRect(ctx, rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5, 3);
-  ctx.stroke();
+  ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5);
 }
 
 function drawPromotionPanel(ctx, layout, promotion) {
@@ -423,13 +407,11 @@ function drawCaptureFlash(ctx, layout, flash, now) {
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = THEME.terminalCard;
-  roundRect(ctx, cx, cy, chip, chip, 8);
-  ctx.fill();
+  ctx.fillStyle = THEME.paper;
+  ctx.fillRect(cx, cy, chip, chip);
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
-  roundRect(ctx, cx + 0.5, cy + 0.5, chip - 1, chip - 1, 8);
-  ctx.stroke();
+  ctx.strokeRect(cx + 0.5, cy + 0.5, chip - 1, chip - 1);
   drawPiece(ctx, flash.type, flash.color, cx + (chip - size) / 2, cy + (chip - size) / 2, size, {
     alpha: 1,
   });
@@ -450,8 +432,7 @@ function drawThinking(ctx, layout, now) {
   ctx.shadowBlur = 10;
   ctx.shadowOffsetY = 3;
   ctx.fillStyle = THEME.capsule;
-  roundRect(ctx, x, y, width, height, 15);
-  ctx.fill();
+  ctx.fillRect(x, y, width, height);
   ctx.restore();
 
   ctx.fillStyle = THEME.capsuleText;
@@ -510,8 +491,7 @@ function drawBar(ctx, layout, view) {
   if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
     const target = view.pressedControl === 'new' ? newGame : undo;
     ctx.fillStyle = 'rgba(42, 39, 35, 0.05)';
-    roundRect(ctx, target.x + 10, bar.top + 8, target.w - 20, bar.contentHeight - 16, 10);
-    ctx.fill();
+    ctx.fillRect(target.x + 10, bar.top + 8, target.w - 20, bar.contentHeight - 16);
   }
 
   ctx.strokeStyle = THEME.hairline;
