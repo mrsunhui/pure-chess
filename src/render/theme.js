@@ -1,38 +1,38 @@
 /**
- * 视觉基调：纸、石、朱砂、墨蓝。
+ * 视觉基调：暖纸、石灰、陶土、炭黑。
  * 所有颜色集中在这里，方便整体调色；不要在绘制代码里写死颜色。
  */
 export const THEME = {
-  bgTop: '#F4F0E7',
-  bgBottom: '#EAE4D8',
-  paper: '#F7F2E8',
+  bgTop: '#F6F2EA',
+  bgBottom: '#ECE6DB',
+  paper: '#F8F3E9',
   ink: '#2A2723',
   inkSoft: 'rgba(42, 39, 35, 0.56)',
   inkFaint: 'rgba(42, 39, 35, 0.28)',
   hairline: 'rgba(42, 39, 35, 0.12)',
 
-  boardLight: '#D8D2C6',
-  boardDark: '#8B8477',
+  boardLight: '#E3DCCF',
+  boardDark: '#8F8A7E',
   boardEdge: 'rgba(42, 39, 35, 0.18)',
   boardShadow: 'rgba(40, 34, 27, 0.20)',
 
-  lastMove: 'rgba(214, 176, 90, 0.28)',
+  lastMove: 'rgba(207, 171, 96, 0.24)',
   legalDot: 'rgba(42, 39, 35, 0.30)',
   captureRing: 'rgba(42, 39, 35, 0.50)',
 
   player: {
-    main: '#B23A2E',
-    deep: '#8E2A20',
-    light: '#F5E2D9',
-    detail: '#8E2A20',
-    glow: 'rgba(178, 58, 46, 0.18)',
+    main: '#9C4A33',
+    deep: '#6F3122',
+    light: '#F1E1D7',
+    detail: '#6F3122',
+    glow: 'rgba(156, 74, 51, 0.18)',
   },
   ai: {
-    main: '#223B5C',
-    deep: '#15283F',
-    light: '#DCE4EE',
-    detail: '#DCE4EE',
-    glow: 'rgba(34, 59, 92, 0.18)',
+    main: '#2F3330',
+    deep: '#171A18',
+    light: '#E8E2D7',
+    detail: '#E8E2D7',
+    glow: 'rgba(47, 51, 48, 0.18)',
   },
 
   capsule: 'rgba(40, 36, 31, 0.92)',

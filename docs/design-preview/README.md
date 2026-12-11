@@ -26,3 +26,8 @@
 `compare-pieces-small.png` 是按微信 294px 宽度缩小的版本，用来看小尺寸下线稿是否还站得住。
 
 同样没有包含棋子描边、双色落点、按压态。
+
+
+## 已落地
+
+`final-clay-selected.png`、`final-clay-play.png`、`final-clay-confirm.png` 是陶土 / 炭黑 + 暖纸 A 落地后的实际渲染。

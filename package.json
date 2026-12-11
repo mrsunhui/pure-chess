@@ -1,6 +1,6 @@
 {
   "name": "pure-chess",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "description": "纯粹下棋 · 微信小游戏与 Web 原型",
