@@ -142,10 +142,13 @@ export class Match {
     if (this.chess.isInsufficientMaterial()) {
       return { kind: 'material', title: '和棋', subtitle: '子力不足' };
     }
-    if (this.chess.isDraw()) {
+    if (this.chess.isDrawByFiftyMoves?.()) {
       return { kind: 'fifty', title: '和棋', subtitle: '五十回合' };
     }
-    return { kind: 'draw', title: '和棋', subtitle: '' };
+    if (this.chess.isDraw()) {
+      return { kind: 'draw', title: '和棋', subtitle: '无胜负' };
+    }
+    return { kind: 'draw', title: '和棋', subtitle: '无胜负' };
   }
 
   _syncPhase() {

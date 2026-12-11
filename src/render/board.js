@@ -470,50 +470,67 @@ function drawThinking(ctx, layout, now) {
 }
 
 function drawTerminal(ctx, layout, terminal) {
-  const cardWidth = Math.min(layout.board.size - 28, 300);
-  const cardHeight = 98;
+  const cardWidth = Math.min(layout.board.size - 36, 312);
+  const cardHeight = 146;
   const x = layout.board.x + (layout.board.size - cardWidth) / 2;
   const y = layout.board.y + (layout.board.size - cardHeight) / 2;
+  const center = x + cardWidth / 2;
+  const isError = terminal.kind === 'error';
+  const win = terminal.kind === 'checkmate' && terminal.subtitle === '你获胜了';
+  const loss = terminal.kind === 'checkmate' && terminal.subtitle === '你输了';
+  const accent = isError ? THEME.inkFaint : win ? THEME.player.main : loss ? THEME.ai.main : THEME.drawAccent;
+  const subtitle = terminal.subtitle || (terminal.kind === 'draw' ? '无胜负' : '');
 
   ctx.save();
   ctx.shadowColor = THEME.terminalShadow;
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 10;
-  ctx.fillStyle = THEME.terminalCard;
-  roundRect(ctx, x, y, cardWidth, cardHeight, 14);
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 12;
+  const fill = ctx.createLinearGradient(0, y, 0, y + cardHeight);
+  fill.addColorStop(0, THEME.terminalCardTop);
+  fill.addColorStop(1, THEME.terminalCardBottom);
+  ctx.fillStyle = fill;
+  roundRect(ctx, x, y, cardWidth, cardHeight, 18);
   ctx.fill();
   ctx.restore();
 
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
-  roundRect(ctx, x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1, 14);
+  roundRect(ctx, x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1, 18);
   ctx.stroke();
+
+  // 顶部一条 24px 的结果色细线，代替图标。
+  ctx.fillStyle = accent;
+  roundRect(ctx, center - 12, y + 18, 24, 2, 1);
+  ctx.fill();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = THEME.ink;
-  font(ctx, 600, 21, FONT.serif);
-  ctx.fillText(terminal.title, x + cardWidth / 2, y + 27);
+  ctx.fillStyle = THEME.inkFaint;
+  font(ctx, 500, 9.5, FONT.sans);
+  ctx.fillText(isError ? '对局中断' : '对局结束', center, y + 34);
 
-  const win = terminal.kind === 'checkmate';
-  const subtitleColor = !win
-    ? THEME.inkSoft
-    : terminal.subtitle === '你获胜了'
-      ? THEME.player.main
-      : THEME.ai.main;
-  ctx.fillStyle = subtitleColor;
-  font(ctx, 500, 12, FONT.sans);
-  ctx.fillText(terminal.subtitle, x + cardWidth / 2, y + 51);
+  ctx.fillStyle = THEME.ink;
+  font(ctx, 600, isError ? 25 : 28, FONT.serif);
+  ctx.fillText(terminal.title, center, y + 66);
+
+  ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
+  font(ctx, 500, 13, FONT.sans);
+  ctx.fillText(subtitle, center, y + 94);
 
   ctx.strokeStyle = THEME.hairline;
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(x + cardWidth * 0.26, y + 65.5);
-  ctx.lineTo(x + cardWidth * 0.74, y + 65.5);
+  ctx.moveTo(center - 28, y + 111);
+  ctx.lineTo(center + 28, y + 111);
   ctx.stroke();
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(center, y + 111, 2, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.fillStyle = THEME.inkSoft;
   font(ctx, 400, 10.5, FONT.sans);
-  ctx.fillText(terminal.kind === 'error' ? '点击棋盘重开' : '点击棋盘再来一局', x + cardWidth / 2, y + 80);
+  ctx.fillText(isError ? '点击棋盘重开' : '点击棋盘再来一局', center, y + 131);
 }
 
 function drawBar(ctx, layout, view) {
