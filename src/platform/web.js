@@ -30,7 +30,6 @@ export function createWebPlatform(canvas) {
   } catch {
     moveAudio = null;
   }
-  let tapHandler = null;
   let resizeHandler = null;
   let hideHandler = null;
   let showHandler = null;
@@ -53,12 +52,38 @@ export function createWebPlatform(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
-  canvas.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    if (!tapHandler) return;
+  let inputHandler = null;
+  let activePointer = null;
+
+  const pointOf = (event) => {
     const rect = canvas.getBoundingClientRect();
-    tapHandler(event.clientX - rect.left, event.clientY - rect.top);
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    if (!inputHandler || activePointer !== null) return;
+    activePointer = event.pointerId;
+    inputHandler({ type: 'down', ...pointOf(event) });
   }, { passive: false });
+
+  window.addEventListener('pointermove', (event) => {
+    if (activePointer === null || event.pointerId !== activePointer) return;
+    inputHandler?.({ type: 'move', ...pointOf(event) });
+  });
+
+  window.addEventListener('pointerup', (event) => {
+    if (activePointer === null || event.pointerId !== activePointer) return;
+    inputHandler?.({ type: 'up', ...pointOf(event) });
+    activePointer = null;
+  });
+
+  window.addEventListener('pointercancel', (event) => {
+    if (activePointer === null || event.pointerId !== activePointer) return;
+    inputHandler?.({ type: 'cancel', ...pointOf(event) });
+    activePointer = null;
+  });
 
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
@@ -69,8 +94,14 @@ export function createWebPlatform(canvas) {
     window.visualViewport?.addEventListener('resize', handler);
   };
 
+  const onInput = (handler) => {
+    inputHandler = handler;
+  };
+
   const onTap = (handler) => {
-    tapHandler = handler;
+    inputHandler = (event) => {
+      if (event.type === 'up') handler(event.x, event.y);
+    };
   };
 
   const onHide = (handler) => {
@@ -120,6 +151,7 @@ export function createWebPlatform(canvas) {
     measure,
     prepare,
     onTap,
+    onInput,
     onResize,
     onHide,
     onShow,

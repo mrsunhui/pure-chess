@@ -43,19 +43,26 @@ page.on('console', (message) => {
 const harness = `<!doctype html><html><body style="margin:0;background:#ddd">
 <link rel="icon" href="data:,">
 <script>
-  const state = { tap: null };
+  const state = { start: null, move: null, end: null };
   window.__wxMock = state;
   window.wx = {
     getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, pixelRatio: 2, safeArea: { top: 0, bottom: 844 } }),
     createCanvas: () => { const c = document.createElement('canvas'); c.style.width = '390px'; c.style.height = '844px'; document.body.appendChild(c); return c; },
-    onTouchStart: (cb) => { state.tap = cb; },
+    onTouchStart: (cb) => { state.start = cb; },
+    onTouchMove: (cb) => { state.move = cb; },
+    onTouchEnd: (cb) => { state.end = cb; },
+    onTouchCancel: (cb) => { state.cancel = cb; },
     onHide: () => {}, onShow: () => {}, onWindowResize: () => {},
     getStorageSync: (k) => localStorage.getItem(k) || '',
     setStorageSync: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
     removeStorageSync: (k) => localStorage.removeItem(k),
     vibrateShort: () => {},
   };
-  window.__tap = (x,y) => state.tap && state.tap({ touches: [{ clientX: x, clientY: y }] });
+  window.__tap = (x,y) => {
+    const t = { clientX: x, clientY: y };
+    if (state.start) state.start({ touches: [t] });
+    if (state.end) state.end({ touches: [], changedTouches: [t] });
+  };
 </script>
 <script src="/wechat/dist/game.js"></script>
 </body></html>`;

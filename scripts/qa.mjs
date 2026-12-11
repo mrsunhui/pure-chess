@@ -211,6 +211,23 @@ try {
   check(promo.errors.length === 0, `升变页面无脚本错误（${promo.errors.join(' | ') || '0'}）`);
   await promo.page.close();
 
+  const drag = await newPage(390, 844, 2, '?engine=local');
+  const dragLayout = await layout(drag.page);
+  const dragFrom = squarePoint(dragLayout, 'e2');
+  const dragTo = squarePoint(dragLayout, 'e4');
+  await drag.page.mouse.move(dragFrom.x, dragFrom.y);
+  await drag.page.mouse.down();
+  await drag.page.mouse.move(dragTo.x, dragTo.y, { steps: 8 });
+  const dragging = await drag.page.evaluate(() => Boolean(window.__pureChess.drag));
+  check(dragging, '拖动时显示被拖起的棋子');
+  await drag.page.screenshot({ path: resolve(QA, '14-drag.png') });
+  await drag.page.mouse.up();
+  await drag.page.waitForTimeout(220);
+  const dragState = await state(drag.page);
+  check(dragState.ply === 1 && dragState.phase === 'ai', '拖拽落子后进入 AI 回合');
+  check(drag.errors.length === 0, `拖拽页面无脚本错误（${drag.errors.join(' | ') || '0'}）`);
+  await drag.page.close();
+
   const small = await newPage(320, 568, 2);
   const smallLayout = await layout(small.page);
   check(smallLayout.board.size <= 288.5, '320px 宽屏幕棋盘不溢出');

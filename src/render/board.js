@@ -242,7 +242,7 @@ function drawCoordinates(ctx, layout) {
   }
 }
 
-function drawPieces(ctx, layout, match, anim, now) {
+function drawPieces(ctx, layout, match, anim, now, drag) {
   const board = match.board;
   const progress = anim ? clamp((now - anim.start) / anim.duration, 0, 1) : 1;
 
@@ -252,6 +252,7 @@ function drawPieces(ctx, layout, match, anim, now) {
       const piece = board[row][file];
       if (!piece) continue;
       const square = `${FILES[file]}${8 - row}`;
+      if (drag && square === drag.from) continue;
       if (anim && progress < 1) {
         if (square === anim.info.to) continue;
         if (anim.info.castleRook && square === anim.info.castleRook.to) continue;
@@ -266,6 +267,7 @@ function drawPieces(ctx, layout, match, anim, now) {
       const piece = board[row][file];
       if (!piece) continue;
       const square = `${FILES[file]}${8 - row}`;
+      if (drag && square === drag.from) continue;
       if (anim && progress < 1) {
         if (square === anim.info.to) continue;
         if (anim.info.castleRook && square === anim.info.castleRook.to) continue;
@@ -273,6 +275,14 @@ function drawPieces(ctx, layout, match, anim, now) {
       const rect = squareRect(layout, square);
       drawPiece(ctx, piece.type, piece.color, rect.x, rect.y, rect.size);
     }
+  }
+
+  if (drag) {
+    const size = layout.board.square * 1.02;
+    const dx = drag.x - size / 2;
+    const dy = drag.y - size / 2;
+    drawPieceShadow(ctx, dx, dy, size, 1.15);
+    drawPiece(ctx, drag.type, drag.color, dx, dy, size);
   }
 
   if (!anim || progress >= 1) return;
@@ -537,7 +547,7 @@ export function render(ctx, view) {
   if (view.promotion) drawPromotionOrigin(ctx, layout, view.promotion);
   drawLegalMoves(ctx, layout, match.legal);
   drawCoordinates(ctx, layout);
-  drawPieces(ctx, layout, match, view.anim, now);
+  drawPieces(ctx, layout, match, view.anim, now, view.drag);
   drawBar(ctx, layout, view);
   if (view.terminal) drawTerminal(ctx, layout, view.terminal);
   else if (view.thinking) drawThinking(ctx, layout, now);

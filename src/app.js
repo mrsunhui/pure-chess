@@ -1,6 +1,6 @@
 import { Match, PHASE, describeMoveForAnimation } from './core/match.js';
 import { LocalEngine, randomMove } from './core/ai.js';
-import { computeLayout, hitTest, promotionHit, render } from './render/board.js';
+import { computeLayout, hitTest, promotionHit, render, squareAt } from './render/board.js';
 import {
   INITIAL_LEVEL,
   averageCpl,
@@ -16,7 +16,7 @@ const LEVEL_KEY = 'level';
 
 /**
  * 把平台、对局、AI、渲染粘在一起。
- * 平台只需提供：ctx、measure、prepare、onTap、onResize、onHide/onShow、
+ * 平台只需提供：ctx、measure、prepare、onInput/onTap、onResize、onHide/onShow、
  * requestFrame、now、storage、vibrate。这样 Web 与微信小游戏共用同一套 UI。
  */
 export class App {
@@ -34,6 +34,8 @@ export class App {
     this.aiToken = 0;
     this.analysisToken = 0;
     this.pendingPromotion = null;
+    this.pointer = null;
+    this.drag = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];
@@ -49,13 +51,15 @@ export class App {
     this._loop = this._loop.bind(this);
     this._onResize = this._onResize.bind(this);
     this._onTap = this._onTap.bind(this);
+    this._onInput = this._onInput.bind(this);
     this._onHide = this._onHide.bind(this);
   }
 
   start() {
     this._onResize();
     this.platform.onResize?.(this._onResize);
-    this.platform.onTap?.(this._onTap);
+    if (this.platform.onInput) this.platform.onInput(this._onInput);
+    else this.platform.onTap?.(this._onTap);
     this.platform.onHide?.(this._onHide);
     this.platform.onShow?.(this._onResize);
     this._restore();
@@ -95,6 +99,8 @@ export class App {
     this.platform.prepare(view);
     this.layout = computeLayout(view.width, view.height, view.safeTop, view.safeBottom);
     this.viewport = view;
+    this.pointer = null;
+    this.drag = null;
     this.dirty = true;
   }
 
@@ -140,7 +146,84 @@ export class App {
       captureFlash: this.captureFlash,
       confirmUntil: this.confirmUntil,
       promotion: this.pendingPromotion,
+      drag: this.drag,
     });
+  }
+
+  _onInput(event) {
+    if (!event) return;
+    this.now = this.platform.now();
+    if (event.type === 'down') {
+      this.pointer = {
+        startX: event.x,
+        startY: event.y,
+        candidate: null,
+      };
+      if (this.error || this.match.isOver || this.anim || this.thinking || this.pendingPromotion) return;
+      if (!this.match.isPlayerTurn) return;
+      const hit = hitTest(this.layout, event.x, event.y);
+      if (hit.type !== 'square') return;
+      const piece = this.match.pieceAt(hit.square);
+      if (piece && piece.color === this.match.turn) this.pointer.candidate = hit.square;
+      return;
+    }
+
+    if (event.type === 'move') {
+      if (!this.pointer) return;
+      const distance = Math.hypot(event.x - this.pointer.startX, event.y - this.pointer.startY);
+      if (!this.drag && this.pointer.candidate && distance > 6) {
+        const from = this.pointer.candidate;
+        const piece = this.match.pieceAt(from);
+        if (!piece) return;
+        this.match.select(from);
+        this.drag = { from, type: piece.type, color: piece.color, x: event.x, y: event.y };
+        this.dirty = true;
+      } else if (this.drag) {
+        this.drag.x = event.x;
+        this.drag.y = event.y;
+        this.dirty = true;
+      }
+      return;
+    }
+
+    if (event.type === 'up') {
+      this.pointer = null;
+      if (this.drag) {
+        const drag = this.drag;
+        this.drag = null;
+        const square = squareAt(this.layout, event.x, event.y);
+        if (square) {
+          this._attemptMove(drag.from, square);
+        } else {
+          this.match.clearSelection();
+        }
+        this.dirty = true;
+        return;
+      }
+      this._onTap(event.x, event.y);
+      return;
+    }
+
+    if (event.type === 'cancel') {
+      this.pointer = null;
+      this.drag = null;
+      this.match.clearSelection();
+      this.dirty = true;
+    }
+  }
+
+  _attemptMove(from, to) {
+    const legal = this.match.legal.filter((move) => move.to === to);
+    if (legal.length === 0) return false;
+    if (legal.some((move) => move.promotion)) {
+      this.pendingPromotion = { from, to, color: this.match.turn };
+      this.match.clearSelection();
+      this.platform.vibrate?.();
+      this.dirty = true;
+      return true;
+    }
+    this._playerMove(from, to);
+    return true;
   }
 
   _onTap(px, py) {
@@ -169,20 +252,7 @@ export class App {
     const piece = this.match.pieceAt(square);
 
     if (this.match.selected) {
-      const legal = this.match.legal.filter((move) => move.to === square);
-      if (legal.length > 0) {
-        if (legal.some((move) => move.promotion)) {
-          this.pendingPromotion = {
-            from: this.match.selected,
-            to: square,
-            color: this.match.turn,
-          };
-          this.match.clearSelection();
-          this.platform.vibrate?.();
-          return;
-        }
-        return this._playerMove(this.match.selected, square);
-      }
+      if (this._attemptMove(this.match.selected, square)) return;
       if (piece && piece.color === this.match.turn) {
         this.match.select(square);
         return;
@@ -318,6 +388,8 @@ export class App {
     this.analysisToken += 1;
     this.engine.cancel?.();
     this.pendingPromotion = null;
+    this.pointer = null;
+    this.drag = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     if (this.match.undo()) {
@@ -355,6 +427,8 @@ export class App {
     this.analysisToken += 1;
     this.engine.cancel?.();
     this.pendingPromotion = null;
+    this.pointer = null;
+    this.drag = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];
@@ -424,6 +498,8 @@ export class App {
 
   _onHide() {
     this._persist();
+    this.pointer = null;
+    this.drag = null;
   }
 
   _restore() {

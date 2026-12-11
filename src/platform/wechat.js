@@ -44,14 +44,33 @@ export function createWechatPlatform(wxApi = wx) {
   };
   applySize();
 
-  let tapHandler = null;
+  let inputHandler = null;
   let resizeHandler = null;
   let hideHandler = null;
   let showHandler = null;
 
-  wxApi.onTouchStart((event) => {
+  const touchPoint = (event) => {
     const touch = event.touches?.[0] || event.changedTouches?.[0];
-    if (touch && tapHandler) tapHandler(touch.clientX, touch.clientY);
+    return touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+
+  wxApi.onTouchStart((event) => {
+    const point = touchPoint(event);
+    if (point) inputHandler?.({ type: 'down', ...point });
+  });
+
+  wxApi.onTouchMove((event) => {
+    const point = touchPoint(event);
+    if (point) inputHandler?.({ type: 'move', ...point });
+  });
+
+  wxApi.onTouchEnd((event) => {
+    const point = touchPoint(event);
+    if (point) inputHandler?.({ type: 'up', ...point });
+  });
+
+  wxApi.onTouchCancel?.(() => {
+    inputHandler?.({ type: 'cancel', x: 0, y: 0 });
   });
 
   const frame = (callback) => {
@@ -94,7 +113,12 @@ export function createWechatPlatform(wxApi = wx) {
       applySize();
     },
     onTap: (handler) => {
-      tapHandler = handler;
+      inputHandler = (event) => {
+        if (event.type === 'up') handler(event.x, event.y);
+      };
+    },
+    onInput: (handler) => {
+      inputHandler = handler;
     },
     onResize: (handler) => {
       resizeHandler = handler;
