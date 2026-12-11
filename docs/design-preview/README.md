@@ -37,7 +37,8 @@
 - `final-ivory-confirm.png`：新对局确认态；
 - `final-ivory-promotion.png`：直角升变四子面板；
 - `final-ivory-thinking.png`：直角思考状态条；
-- 所有矩形界面（棋盘、选中/将军框、思考条、吃子提示卡、升变面板、终局卡、按压 wash）都已改直角。
+- 所有矩形界面（棋盘、选中/将军框、思考条、吃子提示卡、升变面板、终局卡、按压 wash）都已改直角；
+- `compare-square-ui.png` 是四类界面的合成对照。
 - `final-ivory-small.png`：320px 小屏；
 - `final-ivory-press.png`：底栏按住新对局的 wash；
 - `final-ivory-terminal.png`：将死终局 + 「再来一局」。
