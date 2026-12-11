@@ -31,9 +31,9 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(cplFromScores(20, -100), 0);
   assert.equal(cplFromScores(null, 100), null);
 
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw' }), 4.6);
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'win' }), 4.8);
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss' }), 4.4);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw' }), 4.9);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'win' }), 5.1);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss' }), 4.8);
   assert.equal(updateLevel(4, { acpl: null, outcome: 'win' }), 4.2);
 });
 

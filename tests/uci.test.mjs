@@ -54,3 +54,14 @@ test('UCI 适配器处理 (none) 与升变着法', async () => {
   engine.dispose();
   assert.equal(worker.terminated, true);
 });
+
+
+test('UCI 搜索支持固定 depth', async () => {
+  const worker = new FakeWorker();
+  const engine = new UciEngine(worker, { movetime: 1200 });
+  await engine.search('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', {
+    depth: 8,
+    movetime: 1200,
+  });
+  assert.ok(worker.sent.includes('go depth 8 movetime 1200'));
+});

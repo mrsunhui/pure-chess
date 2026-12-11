@@ -102,13 +102,13 @@ export class UciEngine {
    * @param {{movetime?:number,multipv?:number}} [options]
    * @returns {Promise<{move:{from:string,to:string,promotion?:string},candidates:Array}|null>}
    */
-  search(fen, { movetime = this.movetime, multipv = 1 } = {}) {
-    const task = () => this._search(fen, movetime, multipv);
+  search(fen, { movetime = this.movetime, multipv = 1, depth = null } = {}) {
+    const task = () => this._search(fen, movetime, multipv, depth);
     this.queue = this.queue.then(task, task);
     return this.queue;
   }
 
-  async _search(fen, movetime, multipv) {
+  async _search(fen, movetime, multipv, depth) {
     if (!this.ready) await this.init();
     if (this.pending) throw new Error('UCI 引擎已有搜索在进行');
 
@@ -133,7 +133,9 @@ export class UciEngine {
     });
 
     this.send(`position fen ${fen}`);
-    this.send(`go movetime ${Math.max(50, Math.round(movetime))}`);
+    this.send(depth
+      ? `go depth ${Math.max(1, Math.round(depth))} movetime ${Math.max(50, Math.round(movetime))}`
+      : `go movetime ${Math.max(50, Math.round(movetime))}`);
     return result;
   }
 

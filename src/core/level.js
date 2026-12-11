@@ -47,9 +47,9 @@ export function skillForLevel(level) {
 export function updateLevel(level, { acpl = null, outcome = 'draw' } = {}) {
   const current = clampLevel(level);
   const observed = acplToLevel(acpl);
-  let next = observed == null ? current : current * 0.7 + observed * 0.3;
-  if (outcome === 'win') next += 0.2;
-  else if (outcome === 'loss') next -= 0.2;
+  let next = observed == null ? current : current * 0.55 + observed * 0.45;
+  if (outcome === 'win') next += 0.15;
+  else if (outcome === 'loss') next -= 0.15;
   return clampLevel(next);
 }
 
@@ -89,8 +89,9 @@ export function profileForLevel(level) {
   return {
     level: l,
     skill: skillForLevel(l),
-    movetime: 700,
-    analyzeMs: 220,
+    depth: 8,
+    movetime: 1200,
+    analyzeMs: 1200,
     multipv: 4,
     temperature: 10 + weakness * 9,
     maxLoss: 24 + weakness * 28,

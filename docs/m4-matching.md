@@ -27,9 +27,12 @@ temperature = 10 + (10 - level) * 9            // cp
 maxLoss = 24 + (10 - level) * 28               // cp
 blunderChance = (10 - level) * 0.012
 multipv = 4
-movetime = 700ms
-analyzeMs = 220ms
+depth = 8
+movetime = 1200ms（安全上限）
+analyzeMs = 1200ms
 ```
+
+`depth=8`、`movetime=1200ms` 是安全上限；AI 搜索和 CPL 分析用同一个固定深度，减少深度差。
 
 | level | Skill | 温度 | 最大损失 | 失误概率 |
 |---|---|---|---|---|
@@ -44,7 +47,7 @@ analyzeMs = 220ms
 
 ### 3.1 取分
 
-- 用户回合开始时，后台用 `MultiPV 1`、220ms 分析当前局面，得到**用户视角**最优分
+- 用户回合开始时，后台用 `MultiPV 1`、depth 8 / 1200ms 上限分析当前局面，得到**用户视角**最优分
   `beforeUser`；用户可以想很久，分析在后台跑，不影响 UI。
 - 用户落子后，AI 搜索得到**AI 视角**最优分 `afterAi`（`HumanEngine.lastEval`）。
 - 用户走子后的用户视角评分 = `-afterAi`。
@@ -61,8 +64,7 @@ CPL = clamp(max(0, beforeUser - (-afterAi)), 0, 1000)
 - **跳过开局前 6 个半回合**：开局背谱和深浅搜索差会严重污染 CPL。
 - 一局内多个样本，**样本 ≥ 6 时去掉首尾 10% 再平均**（`averageCpl`）。
 - 单步 CPL 上限 1000，避免一步杀/将死分把平均拉爆。
-- 220ms 分析与 700ms AI 搜索深度不完全一致，这是当前版本最大的噪声源；下一步
-  可以改成固定 depth 或让分析也用 700ms。
+- 分析和 AI 搜索都使用固定 depth 8；仍会受 1200ms 时间上限影响，但深度差已基本消除。
 
 ### 3.3 ACPL → 观察档位
 
@@ -85,8 +87,8 @@ CPL = clamp(max(0, beforeUser - (-afterAi)), 0, 1000)
 
 ```
 observed = acplToLevel(acpl)          // 没有可靠分析时用当前 level
-next = level * 0.7 + observed * 0.3
-next += win ? +0.2 : loss ? -0.2 : 0
+next = level * 0.55 + observed * 0.45
+next += win ? +0.15 : loss ? -0.15 : 0
 next = clamp(next, 1, 10)             // 保留一位小数
 ```
 
@@ -110,9 +112,9 @@ next = clamp(next, 1, 10)             // 保留一位小数
 ## 5. 局限 / 风险
 
 - **未用真人校准**：所有阈值是拍的；必须用真实用户对局回归。
-- **深度不一致**：220ms 分析 vs 700ms 搜索，CPL 有系统性偏差。
+- **时间上限**：depth 8 通常能到，但慢设备可能被 1200ms 截断。
 - **对手依赖**：同一用户面对不同水平 AI，CPL 会变；现在只在固定档位内比较。
-- **样本少**：一局 20–40 个样本，噪声大；0.7/0.3 平滑只是缓冲，不是统计保证。
+- **样本少**：一局 20–40 个样本，噪声大；0.55/0.45 平滑只是缓冲，不是统计保证。
 - **开局库只有第一手**：第二手之后仍可能进入引擎式开局。
 - **Skill Level 语义**：Stockfish 的 Skill Level 不是人类 Elo，不能直接对外宣称。
 - **level 小数**：`skill` 取整后，3.5 和 4 可能同 Skill，但温度和失误率不同。
@@ -122,9 +124,9 @@ next = clamp(next, 1, 10)             // 保留一位小数
 1. 找 10–20 位不同水平用户，各下 5–10 局；记录 ACPL、胜负、主观「像不像人」。
 2. 用 ACPL 分桶，重标 `acplToLevel` 和 `profileForLevel`。
 3. 对比「固定 Skill 6」与「档位 + 失误层」的 ACPL/失误率/对局时长。
-4. 真机验证 220ms 后台分析对帧率、发热、电量的影响；必要时降到 150ms 或改为
-   用户走子后再分析（但会延迟 AI）。
-5. 只有在数据支持后才把 level 与「大约多少分」关联；对用户仍然不显示数字。
+4. 真机验证 depth 8 / 1200ms 分析对帧率、发热、电量的影响；必要时降到 depth 7 或缩短上限。
+5. 虚拟玩家离线压力测试见 `docs/m4-calibration.md`；它只能验证算法，不代表真人。
+6. 只有在数据支持后才把 level 与「大约多少分」关联；对用户仍然不显示数字。
 
 ## 7. 代码位置
 

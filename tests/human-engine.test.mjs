@@ -8,14 +8,16 @@ class FakeEngine {
     this.candidates = candidates;
     this.options = {};
     this.searches = 0;
+    this.lastSearchOptions = null;
   }
 
   setOption(name, value) {
     this.options[name] = value;
   }
 
-  async search() {
+  async search(_fen, options) {
     this.searches += 1;
+    this.lastSearchOptions = options;
     return {
       move: this.candidates[0],
       candidates: this.candidates,
@@ -37,6 +39,8 @@ test('高档位偏向最优着法', async () => {
   assert.equal(human.lastEval, 100);
   assert.equal(engine.options['Skill Level'], 20);
   assert.equal(engine.options.MultiPV, 4);
+  assert.equal(engine.lastSearchOptions.depth, 8);
+  assert.equal(engine.lastSearchOptions.movetime, 1200);
 });
 
 test('低档位会选到次优着法', async () => {

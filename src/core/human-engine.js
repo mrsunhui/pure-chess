@@ -81,6 +81,7 @@ export class HumanEngine {
     }
 
     const result = await this.engine.search(fen, {
+      depth: this.profile.depth,
       movetime: this.profile.movetime,
       multipv: this.profile.multipv,
     });
@@ -113,6 +114,7 @@ export class HumanEngine {
     if (!this.engine?.search) return null;
     try {
       const result = await this.engine.search(fen, {
+        depth: this.profile.depth,
         movetime: this.profile.analyzeMs,
         multipv: 1,
       });

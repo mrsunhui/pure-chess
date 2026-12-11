@@ -74,7 +74,7 @@ M3 接 Stockfish asm.js 单线程（`stockfish.js@10.0.2`），失败时退回�
 
 `src/core/uci-engine.js` 是最终形态的接口：注入 Worker，`init()` 后 `chooseMove(fen)` / `search(fen)`；支持 `UCI_LimitStrength`、`UCI_Elo`、`Skill Level`、`MultiPV` 等 `setoption`。UI 不需要知道背后是哪个引擎。
 
-M4 第一版：隐藏 1–10 档 → Skill Level + 人类失误层；用户回合后台分析 220ms 取 `beforeUser`，AI 搜索取 `afterAi`，`CPL = max(0, beforeUser + afterAi)`；跳过开局前 6 个半回合，样本 ≥ 6 时截尾 10%，局间 0.7/0.3 更新。参数未用真人校准。
+M4 第一版：隐藏 1–10 档 → Skill Level + 人类失误层；用户回合后台用固定 depth 8 分析取 `beforeUser`，AI 搜索也用 depth 8 取 `afterAi`，`CPL = max(0, beforeUser + afterAi)`；跳过开局前 6 个半回合，样本 ≥ 6 时截尾 10%，局间 0.55/0.45 更新。虚拟玩家压力测试见 `docs/m4-calibration.md`，参数仍未用真人校准。
 
 ### 待验证的假设
 
@@ -96,7 +96,7 @@ M4 第一版：隐藏 1–10 档 → Skill Level + 人类失误层；用户回�
 | Stockfish 1.5 MB asm.js 在真机 Worker 里加载慢/被限制 | 首步卡顿或不可用 | 微信开发者工具真机验证；失败则回退 LocalEngine/分包预加载 |
 | 分包预下载/首次切换 | 首盘前几手可能先用本地，之后棋力跳变 | 启动即预下载 + 本地先顶 + 切换时沿用档位；真机测耗时 |
 | 无 `UCI_Elo`，Skill Level 与真人水平不一一对应 | 低水平/高水平都可能不准 | 真人校准 + 档位映射 + 人类失误层 |
-| CPL 分析 220ms vs AI 搜索 700ms 深度不一致 | 档位估计有系统偏差 | 固定 depth、同时间分析、真人回归 |
+| 固定 depth 8 在慢设备被 1200ms 截断 | CPL 仍有噪声 | 真机测耗时；必要时降到 depth 7 |
 | 档位表/温度/最大损失是拍的 | 可能过强或过弱 | 用 ACPL/胜负/主观拟人度校准 |
 | CPL 噪声与对手依赖 | 自动匹配不准 | 离线模拟用户测试台、真人校准、贝叶斯/档位方案 |
 | 微信 Worker 消息信封/首条消息丢失 | 引擎静默回退本地 | 已加桥接 + PING/READY + 300ms 延迟；真机复测 |
