@@ -416,9 +416,12 @@ function drawPromotionOrigin(ctx, layout, promotion) {
   ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5);
 }
 
-function drawPromotionPanel(ctx, layout, promotion) {
+function drawPromotionPanel(ctx, layout, promotion, now, appearedAt) {
   const panel = promotionPanelLayout(layout, promotion);
   if (!panel) return;
+  const age = appearedAt ? clamp((now - appearedAt) / 160, 0, 1) : 1;
+  ctx.save();
+  ctx.globalAlpha = age;
   const palette = paletteFor(promotion.color);
 
   ctx.fillStyle = THEME.terminalCardTop;
@@ -463,6 +466,7 @@ function drawPromotionPanel(ctx, layout, promotion) {
       pieceSize,
     );
   }
+  ctx.restore();
 }
 
 function drawCaptureFlash(ctx, layout, flash, now) {
@@ -487,6 +491,17 @@ function drawCaptureFlash(ctx, layout, flash, now) {
   drawPiece(ctx, flash.type, flash.color, cx + (chip - size) / 2, cy + (chip - size) / 2, size, {
     alpha: 1,
   });
+  ctx.strokeStyle = THEME.inkSoft;
+  ctx.lineWidth = 1.4;
+  const mark = 4;
+  const mx = cx + chip - 8;
+  const my = cy + 4;
+  ctx.beginPath();
+  ctx.moveTo(mx, my);
+  ctx.lineTo(mx + mark, my + mark);
+  ctx.moveTo(mx + mark, my);
+  ctx.lineTo(mx, my + mark);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -513,7 +528,11 @@ function drawThinking(ctx, layout, now) {
   }
 }
 
-function drawTerminal(ctx, layout, terminal) {
+function drawTerminal(ctx, layout, terminal, now, appearedAt) {
+  const age = appearedAt ? clamp((now - appearedAt) / 160, 0, 1) : 1;
+  ctx.save();
+  ctx.globalAlpha = age;
+  ctx.translate(0, (1 - age) * 4);
   const { x, y, w: cardWidth, h: cardHeight } = terminalCardRect(layout);
   const center = x + cardWidth / 2;
   const compact = cardWidth < 260;
@@ -538,6 +557,7 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
   font(ctx, 500, 14, FONT.sans);
   ctx.fillText(subtitle, center, y + 76);
+  ctx.restore();
 }
 
 function drawBar(ctx, layout, view) {
@@ -640,8 +660,8 @@ export function render(ctx, view) {
   drawCoordinates(ctx, layout);
   drawPieces(ctx, layout, match, view.anim, now, view.drag);
   drawBar(ctx, layout, view);
-  if (view.terminal) drawTerminal(ctx, layout, view.terminal);
+  if (view.terminal) drawTerminal(ctx, layout, view.terminal, now, view.terminalAt);
   else if (view.thinking) drawThinking(ctx, layout, now);
   drawCaptureFlash(ctx, layout, view.captureFlash, now);
-  if (view.promotion) drawPromotionPanel(ctx, layout, view.promotion);
+  if (view.promotion) drawPromotionPanel(ctx, layout, view.promotion, now, view.promotionAt);
 }

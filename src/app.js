@@ -34,6 +34,8 @@ export class App {
     this.thinking = false;
     this.captureFlash = null;
     this.confirmUntil = 0;
+    this.terminalAt = null;
+    this.promotionAt = null;
     this.aiToken = 0;
     this.analysisToken = 0;
     this.pendingPromotion = null;
@@ -133,6 +135,8 @@ export class App {
     if (this.thinking || this.anim || this.captureFlash || this.confirmUntil > this.now) {
       this.dirty = true;
     }
+    if (this.terminalAt && this.now - this.terminalAt < 160) this.dirty = true;
+    if (this.promotionAt && this.now - this.promotionAt < 160) this.dirty = true;
 
     if (this.dirty) {
       this.dirty = false;
@@ -143,12 +147,19 @@ export class App {
 
   _draw() {
     this.renderCount += 1;
+    const terminal = this.error || this.match.result;
+    if (terminal && !this.terminalAt) this.terminalAt = this.now;
+    if (!terminal) this.terminalAt = null;
+    if (this.pendingPromotion && !this.promotionAt) this.promotionAt = this.now;
+    if (!this.pendingPromotion) this.promotionAt = null;
     render(this.ctx, {
       layout: this.layout,
       match: this.match,
       now: this.now,
       thinking: this.thinking,
-      terminal: this.error || this.match.result,
+      terminal,
+      terminalAt: this.terminalAt,
+      promotionAt: this.promotionAt,
       checkSquare: this.match.checkSquare,
       anim: this.anim,
       captureFlash: this.captureFlash,
@@ -397,7 +408,7 @@ export class App {
         type: move.captured,
         color: move.color === 'w' ? 'b' : 'w',
         start: now,
-        until: now + 2600,
+        until: now + 900,
       };
     }
     this.platform.vibrate?.();
@@ -412,6 +423,8 @@ export class App {
     this.anim = null;
     this.captureFlash = null;
     this.confirmUntil = 0;
+    this.terminalAt = null;
+    this.promotionAt = null;
     this.error = null;
     this.analysisToken += 1;
     this.engine.cancel?.();
@@ -454,6 +467,8 @@ export class App {
     this.anim = null;
     this.captureFlash = null;
     this.confirmUntil = 0;
+    this.terminalAt = null;
+    this.promotionAt = null;
     this.error = null;
     this.analysisToken += 1;
     this.engine.cancel?.();

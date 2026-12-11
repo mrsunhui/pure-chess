@@ -75,3 +75,10 @@
 ## 小屏终局
 
 `terminal-small-win.png` / `terminal-small-error.png`：320px 下卡片 240×108，将死标题 31px、异常标题 26px。
+
+
+## 动效
+
+- 吃子提示：纸卡 900ms 淡出，右上角小 `×`（见 `capture-flash.png`）。
+- 终局卡：160ms 淡入 + 4px 上移。
+- 升变面板：160ms 淡入。
