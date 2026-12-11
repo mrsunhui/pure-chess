@@ -18,11 +18,12 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const boardX = (width - boardSize) / 2;
   const boardY = Math.max(safeTop + 56, (height - barHeight - boardSize) / 2);
   const square = boardSize / 8;
-  const barWidth = Math.min(width, boardSize + margin * 2);
-  const barX = (width - barWidth) / 2;
-  const buttonWidth = barWidth / 2;
-  const buttonY = barTop;
-  const buttonHeight = BAR_CONTENT;
+  const actionHeight = 46;
+  const actionGap = 12;
+  const actionWidth = Math.min(132, Math.max(112, (width - margin * 2 - actionGap) / 2));
+  const actionTotal = actionWidth * 2 + actionGap;
+  const actionX = (width - actionTotal) / 2;
+  const actionY = height - safeBottom - 24 - actionHeight;
 
   return {
     width,
@@ -30,9 +31,9 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
     safeTop,
     safeBottom,
     board: { x: boardX, y: boardY, size: boardSize, square },
-    bar: { top: barTop, height: barHeight, contentHeight: BAR_CONTENT, contentX: barX, contentWidth: barWidth },
-    newGame: { x: barX, y: buttonY, w: buttonWidth, h: buttonHeight },
-    undo: { x: barX + buttonWidth, y: buttonY, w: buttonWidth, h: buttonHeight },
+    bar: { top: actionY - 22, height: actionHeight + 46, contentHeight: actionHeight, contentX: actionX, contentWidth: actionTotal },
+    newGame: { x: actionX, y: actionY, w: actionWidth, h: actionHeight },
+    undo: { x: actionX + actionWidth + actionGap, y: actionY, w: actionWidth, h: actionHeight },
   };
 }
 
@@ -532,38 +533,60 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.fillText(subtitle, center, y + 76);
 }
 
-function drawBar(ctx, layout, view) {
-  const { bar, newGame, undo } = layout;
+function drawActionButton(ctx, rect, label, { disabled = false, pressed = false, confirm = false } = {}) {
+  const y = rect.y + (pressed ? 1 : 0);
+  ctx.save();
+  if (!disabled) {
+    ctx.shadowColor = 'rgba(40, 34, 27, 0.14)';
+    ctx.shadowBlur = pressed ? 6 : 12;
+    ctx.shadowOffsetY = pressed ? 2 : 4;
+  }
+  ctx.fillStyle = disabled ? 'rgba(247, 242, 232, 0.50)' : THEME.paper;
+  ctx.fillRect(rect.x, y, rect.w, rect.h);
+  ctx.restore();
+
+  ctx.strokeStyle = disabled ? THEME.hairline : THEME.terminalBorder;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(rect.x + 0.5, y + 0.5, rect.w - 1, rect.h - 1);
+
+  if (!disabled) {
+    ctx.strokeStyle = 'rgba(255, 252, 245, 0.62)';
+    ctx.beginPath();
+    ctx.moveTo(rect.x + 1.5, y + 1.5);
+    ctx.lineTo(rect.x + rect.w - 1.5, y + 1.5);
+    ctx.stroke();
+  }
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   font(ctx, 500, 15, FONT.action);
+  if (disabled) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = THEME.ink;
+    ctx.fillText(label, rect.x + rect.w / 2, y + rect.h / 2 + 0.5);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
+    ctx.fillText(label, rect.x + rect.w / 2, y + rect.h / 2 + 0.5);
+  }
+}
 
+function drawBar(ctx, layout, view) {
+  const { newGame, undo } = layout;
   const confirm = view.confirmUntil > view.now;
   const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';
-
-  if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
-    const target = view.pressedControl === 'new' ? newGame : undo;
-    const textWidth = ctx.measureText(view.pressedControl === 'new' ? label : '悔棋').width;
-    const boxWidth = Math.min(target.w - 24, Math.max(70, textWidth + 32));
-    const boxHeight = 36;
-    const boxX = target.x + (target.w - boxWidth) / 2;
-    const boxY = bar.top + (bar.contentHeight - boxHeight) / 2;
-    ctx.strokeStyle = 'rgba(42, 39, 35, 0.20)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxWidth - 1, boxHeight - 1);
-  }
-
-  ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
-  ctx.fillText(label, newGame.x + newGame.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
-
   const undoEnabled = view.match.canUndo;
-  ctx.save();
-  ctx.globalAlpha = undoEnabled ? 0.9 : 0.4;
-  ctx.fillStyle = THEME.ink;
-  ctx.fillText('悔棋', undo.x + undo.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
-  ctx.restore();
-
+  drawActionButton(ctx, newGame, label, {
+    pressed: view.pressedControl === 'new',
+    confirm,
+  });
+  drawActionButton(ctx, undo, '悔棋', {
+    disabled: !undoEnabled,
+    pressed: view.pressedControl === 'undo',
+  });
 }
+
 
 /**
  * @param {CanvasRenderingContext2D} ctx
