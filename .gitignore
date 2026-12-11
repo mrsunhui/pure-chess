@@ -1,6 +1,6 @@
 node_modules/
 .npm-cache/
-dist/
-qa/
+/dist/
+/qa/
 .DS_Store
 *.log
