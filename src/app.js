@@ -1,6 +1,6 @@
 import { Match, PHASE, describeMoveForAnimation } from './core/match.js';
 import { LocalEngine, randomMove } from './core/ai.js';
-import { computeLayout, hitTest, render } from './render/board.js';
+import { computeLayout, hitTest, promotionHit, render } from './render/board.js';
 import {
   INITIAL_LEVEL,
   averageCpl,
@@ -33,6 +33,7 @@ export class App {
     this.confirmUntil = 0;
     this.aiToken = 0;
     this.analysisToken = 0;
+    this.pendingPromotion = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];
@@ -78,6 +79,7 @@ export class App {
       confirmPending: this.confirmUntil > this.platform.now(),
       engine: this.engine.name || 'unknown',
       level: this.level,
+      promotion: this.pendingPromotion ? this.pendingPromotion.to : null,
       acpl: (() => {
         const value = averageCpl(this.cplSamples);
         return value == null ? null : Math.round(value);
@@ -109,6 +111,7 @@ export class App {
       anim: this.anim,
       captureFlash: this.captureFlash,
       confirmUntil: this.confirmUntil,
+      promotion: this.pendingPromotion,
     });
 
     this.platform.requestFrame(this._loop);
@@ -119,6 +122,15 @@ export class App {
     const hit = hitTest(this.layout, px, py);
     if (hit.type === 'new') return this._newGame();
     if (hit.type === 'undo') return this._undo();
+
+    if (this.pendingPromotion) {
+      const piece = promotionHit(this.layout, this.pendingPromotion, px, py);
+      if (piece) return this._playerMove(this.pendingPromotion.from, this.pendingPromotion.to, piece);
+      this.pendingPromotion = null;
+      this.platform.vibrate?.();
+      return;
+    }
+
     if (hit.type !== 'square') return;
 
     if (this.error) return this._reset();
@@ -130,7 +142,18 @@ export class App {
     const piece = this.match.pieceAt(square);
 
     if (this.match.selected) {
-      if (this.match.legal.some((move) => move.to === square)) {
+      const legal = this.match.legal.filter((move) => move.to === square);
+      if (legal.length > 0) {
+        if (legal.some((move) => move.promotion)) {
+          this.pendingPromotion = {
+            from: this.match.selected,
+            to: square,
+            color: this.match.turn,
+          };
+          this.match.clearSelection();
+          this.platform.vibrate?.();
+          return;
+        }
         return this._playerMove(this.match.selected, square);
       }
       if (piece && piece.color === this.match.turn) {
@@ -146,7 +169,7 @@ export class App {
     }
   }
 
-  _playerMove(from, to) {
+  _playerMove(from, to, promotion = 'q') {
     const before = this.turnAnalysis && this.turnAnalysis.fen === this.match.fen
       ? this.turnAnalysis.score
       : null;
@@ -154,7 +177,8 @@ export class App {
     this.turnAnalysis = null;
     this.analysisToken += 1;
 
-    const result = this.match.move(from, to, 'q');
+    this.pendingPromotion = null;
+    const result = this.match.move(from, to, promotion);
     if (!result) {
       this.pendingBefore = null;
       return;
@@ -259,6 +283,7 @@ export class App {
     this.confirmUntil = 0;
     this.error = null;
     this.analysisToken += 1;
+    this.pendingPromotion = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     if (this.match.undo()) {
@@ -293,6 +318,7 @@ export class App {
     this.confirmUntil = 0;
     this.error = null;
     this.analysisToken += 1;
+    this.pendingPromotion = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];

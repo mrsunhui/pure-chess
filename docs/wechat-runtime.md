@@ -1,0 +1,72 @@
+# 微信开发者工具实测
+
+- 日期：2026-12-11
+- 工具：微信开发者工具 2.02.2611301（基础库 3.7.12），`wechatide` skill CLI v0.3.16
+- 方式：`open_project_window --window-mode fullMode` + `simulator_screenshot` + `automation_game_action` + `automation_evaluate` + `get_simulator_console`
+- 项目：`wechat/`（构建时带 Stockfish asm.js）
+
+## 结论
+
+**能跑，且用的是 Stockfish，不是本地兜底。**
+
+关键日志（来自 `get_simulator_console` / 运行时诊断）：
+
+```
+engine stockfish worker
+uci → uciok
+setoption Hash 16
+setoption Skill Level 7
+setoption MultiPV 4
+isready → readyok
+position fen ...
+go movetime 220
+info depth 5 ... bestmove d2d4
+```
+
+Canvas 渲染、触摸坐标、新对局二次确认、悔棋、AI 落子、升变四子面板都在模拟器里实际操作过。
+
+升变实测：把 session 设成 `4k3/1P6/8/8/8/8/8/4K3 w - - 0 1`，点 b7→b8 弹出面板，点皇后；session 记录为：
+
+```json
+{ "moves": ["b8=Q+", "Ke7"], "fen": "1Q6/4k3/8/8/8/8/8/4K3 w - - 1 2" }
+```
+
+![微信模拟器升变面板](wechat-promotion-panel.jpg)
+
+## 踩到的四个坑
+
+1. **`game.json` 必须配置 Worker 根目录**
+   ```json
+   { "workers": "workers" }
+   ```
+   没有它，`wx.createWorker('workers/index.js')` 会报 `worker path empty`，随后静默失败并回退本地。
+
+2. **微信 Worker 不是浏览器 Worker**
+   - 主线程：`worker.onMessage / worker.postMessage`；
+   - Worker 内：全局 `worker.onMessage / worker.postMessage`；
+   - Stockfish 的 asm.js 构建用浏览器全局 `onmessage / postMessage`。
+   需要 `wechat/workers/index.js` 做桥接。
+
+3. **消息有信封**
+   实测 Worker 收到的是：
+   ```js
+   { type: 2, msg: { data: 'uci' } }
+   ```
+   不是裸字符串。桥接层要解 `msg.data`，同时兼容直接字符串。
+
+4. **首条 `uci` 会丢**
+   Worker 的 `WRAPPER_READY` 可能早于接收队列真正就绪。现在用
+   `WRAPPER_PING` / `WRAPPER_READY` 握手，并在 ready 后等 300ms 再发首条 UCI。
+   这个坑不修，表现为“一直思考，12 秒后回退本地”。
+
+## 还没验证
+
+- **真机**：Worker 加载 1.5 MB JS、首启、内存、帧率、发热；
+- **微信包上传/提审**、类目/软著/备案；
+- 升变面板已在模拟器里实际点击验证；真机仍需点一次确认。
+- 引擎在模拟器里的 220ms 浅分析约 depth 5–6；真机性能另测。
+
+## 备注
+
+- 测试期间临时把 `wechat/project.config.json` 的 `appid` 换成了本机已有的有效 AppID；**已恢复 `touristappid`，没有提交真实 AppID**。
+- `wechat/workers/stockfish.js` 和 `wechat/dist/` 仍不提交。

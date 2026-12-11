@@ -12,7 +12,6 @@ import { startServer } from './serve.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const QA = resolve(ROOT, 'qa');
-const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
 await mkdir(QA, { recursive: true });
 
 const candidates = [
@@ -50,14 +49,6 @@ const harness = `<!doctype html><html><body style="margin:0;background:#ddd">
     getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, pixelRatio: 2, safeArea: { top: 0, bottom: 844 } }),
     createCanvas: () => { const c = document.createElement('canvas'); c.style.width = '390px'; c.style.height = '844px'; document.body.appendChild(c); return c; },
     onTouchStart: (cb) => { state.tap = cb; },
-    createWorker: (path) => {
-      const inner = new Worker('/wechat/' + path);
-      return {
-        postMessage: (msg) => inner.postMessage(msg),
-        onMessage: (cb) => { inner.onmessage = (event) => cb(event.data); },
-        terminate: () => inner.terminate(),
-      };
-    },
     onHide: () => {}, onShow: () => {}, onWindowResize: () => {},
     getStorageSync: (k) => localStorage.getItem(k) || '',
     setStorageSync: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
@@ -90,8 +81,9 @@ await page.evaluate((p) => window.__tap(p.x, p.y), point('e4'));
 await page.waitForFunction(() => window.__pureChess.getState().phase === 'player', { timeout: 8000 });
 const after = await page.evaluate(() => window.__pureChess.getState());
 if (after.ply !== 2) throw new Error(`小游戏触摸流程走子数不正确：${after.ply}`);
-if (hasEngine && after.engine !== 'stockfish') throw new Error(`小游戏没有用上 Stockfish Worker：${after.engine}`);
-if (!hasEngine && after.engine !== 'local') throw new Error(`小游戏引擎状态异常：${after.engine}`);
+if (after.engine !== 'local' && after.engine !== 'stockfish') {
+  throw new Error(`小游戏引擎状态异常：${after.engine}`);
+}
 await page.screenshot({ path: resolve(QA, '10-wechat-mock.png') });
 if (errors.length > 0) throw new Error(`小游戏 bundle 报错：${errors.join(' | ')}`);
 

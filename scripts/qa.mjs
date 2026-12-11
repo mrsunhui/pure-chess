@@ -161,6 +161,43 @@ try {
   check(errors.length === 0, `无页面脚本错误（${errors.join(' | ') || '0'}）`);
   await page.close();
 
+  const promo = await newPage(390, 844, 2, '?engine=local');
+  await promo.page.evaluate(() => {
+    const app = window.__pureChess;
+    app.match.reset('4k3/1P6/8/8/8/8/8/4K3 w - - 0 1');
+    app.pendingPromotion = null;
+    app._persist();
+  });
+  await promo.page.waitForTimeout(200);
+  await tapSquare(promo.page, 'b7');
+  await tapSquare(promo.page, 'b8');
+  let promoState = await state(promo.page);
+  check(promoState.promotion === 'b8', '升变时就地显示四子面板');
+  await promo.page.screenshot({ path: resolve(QA, '12-promotion-panel.png') });
+
+  const promoLayout = await layout(promo.page);
+  const promoCell = promoLayout.board.square;
+  const promoWidth = promoCell * 4;
+  const promoPointer = promoLayout.board.x + promoCell * 1 + promoCell / 2;
+  const promoPanelX = Math.max(
+    promoLayout.board.x,
+    Math.min(promoLayout.board.x + promoLayout.board.size - promoWidth, promoPointer - promoWidth / 2),
+  );
+  const promoPanelY = promoLayout.board.y - promoCell - 10;
+  await promo.page.mouse.click(promoPanelX + promoCell / 2, promoPanelY + promoCell / 2);
+  await promo.page.waitForTimeout(250);
+  const promoHistory = await promo.page.evaluate(() => window.__pureChess.match.history.map((m) => ({
+    from: m.from,
+    to: m.to,
+    promotion: m.promotion,
+  })));
+  check(promoHistory[0]?.promotion === 'q', '升变面板选择后后落地');
+  promoState = await state(promo.page);
+  check(promoState.promotion === null, '选择后升变面板消失');
+  await promo.page.screenshot({ path: resolve(QA, '13-promotion-queen.png') });
+  check(promo.errors.length === 0, `升变页面无脚本错误（${promo.errors.join(' | ') || '0'}）`);
+  await promo.page.close();
+
   const small = await newPage(320, 568, 2);
   const smallLayout = await layout(small.page);
   check(smallLayout.board.size <= 288.5, '320px 宽屏幕棋盘不溢出');

@@ -35,6 +35,7 @@ export class UciEngine {
       worker.addEventListener('error', this._onError);
     } else {
       worker.onMessage?.(this._onMessage);
+      worker.onError?.(this._onError);
       worker.onmessage = (event) => this._onMessage(event);
       worker.onerror = this._onError;
     }
@@ -63,6 +64,11 @@ export class UciEngine {
   }
 
   async _init() {
+    if (this.worker.whenReady) {
+      await this.worker.whenReady;
+      // 微信 Worker 的 ready 信号可能早于接收队列就绪，稍等一拍再发首条 uci。
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
     this.send('uci');
     await this._waitFor((line) => line === 'uciok', this.initTimeout);
     for (const [name, value] of Object.entries(this.options)) {
@@ -199,6 +205,8 @@ export class UciEngine {
         this._settle(move ? { move, candidates } : null, null);
         continue;
       }
+
+      if (text.startsWith('WRAPPER_')) continue;
 
       if (text.startsWith('info ')) {
         const info = this._parseInfo(text);

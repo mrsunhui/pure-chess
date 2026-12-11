@@ -2,7 +2,7 @@
 
 - 日期：2026-12-11
 - 问题：Stockfish 能不能在微信小游戏里跑？走 WASM 还是别的路？包体积/首启/强度怎么办？
-- 结论状态：**部分通过**。浏览器 Worker、无 WebAssembly/无 SharedArrayBuffer、微信 `wx` mock 均通过；**真机/微信开发者工具尚未验证**（本机未安装开发者工具）。
+- 结论状态：**微信开发者工具已通过，真机待验**。浏览器 Worker、无 WebAssembly/无 SharedArrayBuffer、微信开发者工具（Canvas/触摸/Stockfish Worker/UCI 握手）均通过。详见 [`wechat-runtime.md`](wechat-runtime.md)。
 
 ## 1. 结论先说
 
@@ -123,20 +123,33 @@ setoption name Threads value 1
 - 一旦随小游戏分发，整个分发物需要满足 GPLv3：提供对应源码、许可证、修改说明；
 - 发布前必须决定：接受 GPL、换 permissive 引擎，还是把引擎放到服务端（但产品要求零网络）。
 
-## 6. 尚未验证 / 下一步
+## 6. 微信开发者工具补充（2026-12-11）
+
+已在 `wechat/` 里实测通过：`game.json` 配置 `workers` 根目录、Worker 桥接、消息信封解包、PING/READY 握手、`uciok`/`readyok`、220ms 分析搜索与 `bestmove`。
+
+修正了四个问题：
+
+1. `game.json` 缺 `workers` → `worker path empty`；
+2. 微信 Worker 用 `worker.onMessage/postMessage`，不是浏览器全局；
+3. 消息信封是 `{ type, msg: { data } }`；
+4. 首条 `uci` 早于接收队列就绪会丢，需要 ready 握手 + 300ms 延迟。
+
+真机仍需测 Worker 加载 1.5 MB JS、首启、内存、帧率。
+
+## 7. 尚未验证 / 下一步
 
 | 项 | 状态 |
 |---|---|
-| 微信开发者工具导入 `wechat/` | 未做（本机未安装） |
+| 微信开发者工具导入 `wechat/` | **已完成**（模拟器，2026-12-11） |
 | 真机 Worker 加载 1.5 MB JS | 未做 |
 | 真机首启、内存、帧率 | 未做 |
 | 分包加载引擎 | 未做（当前在主包） |
 | `Skill Level` 与真人水平校准 | 未做 |
 | GPL 合规方案 | 未定 |
 
-**下一步（M3 收尾）**：安装微信开发者工具 → 导入 `wechat/` → 真机跑一局 → 记录首启、首步、内存、帧率；若 Worker 不可用，`FallbackEngine` 会退回本地，但那就说明这条路要换。
+**下一步（M3 收尾）**：真机跑一局 → 记录首启、首步、内存、帧率；开发者工具已通过，真机若 Worker 不可用，`FallbackEngine` 会退回本地，但那就说明这条路要换。
 
-## 7. 复现
+## 8. 复现
 
 ```bash
 npm run engine:install     # 下载 stockfish.js / Copying.txt 到 public/engine/

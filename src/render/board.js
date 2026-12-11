@@ -68,6 +68,45 @@ export function hitTest(layout, x, y) {
   return square ? { type: 'square', square } : { type: 'none' };
 }
 
+/**
+ * 升变四子面板：放在升变线上方（白方）或下方（黑方）的留白里，
+ * 不遮挡棋盘，也不遮住正在升变的兵。
+ */
+export function promotionPanelLayout(layout, promotion) {
+  if (!promotion || !promotion.to) return null;
+  const file = FILES.indexOf(promotion.to[0]);
+  if (file < 0) return null;
+  const { x, y, size, square } = layout.board;
+  const width = square * 4;
+  const isWhite = promotion.color === 'w';
+  const pointerX = x + file * square + square / 2;
+  const panelX = Math.max(x, Math.min(x + size - width, pointerX - width / 2));
+  const panelY = isWhite ? y - square - 10 : y + size + 10;
+  return {
+    x: panelX,
+    y: panelY,
+    w: width,
+    h: square,
+    cell: square,
+    pointerX,
+    side: isWhite ? 'top' : 'bottom',
+    color: promotion.color,
+    from: promotion.from,
+    target: promotion.to,
+    types: ['q', 'r', 'b', 'n'],
+  };
+}
+
+export function promotionHit(layout, promotion, px, py) {
+  const panel = promotionPanelLayout(layout, promotion);
+  if (!panel) return null;
+  if (px < panel.x || py < panel.y || px >= panel.x + panel.w || py >= panel.y + panel.h) {
+    return null;
+  }
+  const index = Math.floor((px - panel.x) / panel.cell);
+  return panel.types[index] || null;
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -280,6 +319,73 @@ function drawPieces(ctx, layout, match, anim, now) {
   );
 }
 
+function drawPromotionOrigin(ctx, layout, promotion) {
+  const rect = squareRect(layout, promotion.from);
+  if (!rect) return;
+  const palette = paletteFor(promotion.color);
+  ctx.fillStyle = palette.glow;
+  ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 2.4;
+  roundRect(ctx, rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5, 3);
+  ctx.stroke();
+}
+
+function drawPromotionPanel(ctx, layout, promotion) {
+  const panel = promotionPanelLayout(layout, promotion);
+  if (!panel) return;
+  const palette = paletteFor(promotion.color);
+
+  ctx.save();
+  ctx.shadowColor = THEME.terminalShadow;
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = panel.side === 'top' ? 8 : -8;
+  ctx.fillStyle = THEME.terminalCard;
+  roundRect(ctx, panel.x, panel.y, panel.w, panel.h, 9);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = THEME.terminalBorder;
+  ctx.lineWidth = 1;
+  roundRect(ctx, panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1, 9);
+  ctx.stroke();
+
+  const edgeY = panel.side === 'top' ? panel.y + panel.h - 2 : panel.y + 2;
+  ctx.fillStyle = palette.main;
+  ctx.fillRect(panel.x + 8, edgeY, panel.w - 16, 2);
+
+  // 指向升变格的小三角
+  const tipY = panel.side === 'top' ? panel.y + panel.h + 6 : panel.y - 6;
+  const baseY = panel.side === 'top' ? panel.y + panel.h - 1 : panel.y + 1;
+  ctx.beginPath();
+  ctx.moveTo(panel.pointerX - 6, baseY);
+  ctx.lineTo(panel.pointerX + 6, baseY);
+  ctx.lineTo(panel.pointerX, tipY);
+  ctx.closePath();
+  ctx.fillStyle = palette.main;
+  ctx.fill();
+
+  for (let i = 0; i < panel.types.length; i += 1) {
+    const cellX = panel.x + i * panel.cell;
+    if (i > 0) {
+      ctx.strokeStyle = THEME.hairline;
+      ctx.beginPath();
+      ctx.moveTo(cellX + 0.5, panel.y + 6);
+      ctx.lineTo(cellX + 0.5, panel.y + panel.h - 6);
+      ctx.stroke();
+    }
+    const pieceSize = panel.cell * 0.74;
+    drawPiece(
+      ctx,
+      panel.types[i],
+      promotion.color,
+      cellX + (panel.cell - pieceSize) / 2,
+      panel.y + (panel.h - pieceSize) / 2,
+      pieceSize,
+    );
+  }
+}
+
 function drawCaptureFlash(ctx, layout, flash, now) {
   if (!flash || now >= flash.until) return;
   const { x, y } = layout.board;
@@ -428,6 +534,7 @@ export function render(ctx, view) {
   drawLastMove(ctx, layout, match.lastMove);
   drawCheck(ctx, layout, view.checkSquare, match.turn);
   drawSelection(ctx, layout, match.selected, match.turn);
+  if (view.promotion) drawPromotionOrigin(ctx, layout, view.promotion);
   drawLegalMoves(ctx, layout, match.legal);
   drawCoordinates(ctx, layout);
   drawPieces(ctx, layout, match, view.anim, now);
@@ -435,4 +542,5 @@ export function render(ctx, view) {
   if (view.terminal) drawTerminal(ctx, layout, view.terminal);
   else if (view.thinking) drawThinking(ctx, layout, now);
   drawCaptureFlash(ctx, layout, view.captureFlash, now);
+  if (view.promotion) drawPromotionPanel(ctx, layout, view.promotion);
 }
