@@ -134,3 +134,8 @@
 
 `compare-print-pass.png`：现版（374 / 软阴影）vs 印刷版（376 / 硬边 / 无软阴影）。
 这版只是预览，代码未落地；棋子仍是现有 Cburnett SVG path。
+
+
+## 最终：印刷版
+
+`print-after.png` / `final-ivory-selected.png`：平涂纸面 + 纸纤维、无软阴影、无暗角、8px 网格（376/304/280），棋盘 376、操作条 300。

@@ -1,5 +1,5 @@
 import { THEME, FONT } from './theme.js';
-import { drawPiece, drawPieceShadow } from './pieces.js';
+import { drawPiece } from './pieces.js';
 
 const FILES = 'abcdefgh';
 
@@ -9,18 +9,19 @@ const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
-  const margin = width >= 600 ? 24 : 8;
+  const margin = width >= 600 ? 24 : 7;
   const actionHeight = 44;
   const actionGap = 30;
   const groupExtra = actionHeight + actionGap;
   const available = Math.max(220, height - safeTop - safeBottom - groupExtra - 24);
-  const boardSize = Math.min(width - margin * 2, available * 0.92, 720);
-  const boardX = (width - boardSize) / 2;
+  const rawBoard = Math.min(width - margin * 2, available * 0.92, 720);
+  const boardSize = Math.max(8, Math.floor(rawBoard / 8) * 8);
+  const boardX = Math.round((width - boardSize) / 2);
   const groupHeight = boardSize + groupExtra;
-  const boardY = Math.max(safeTop + 56, (height - safeBottom - groupHeight) / 2);
+  const boardY = Math.max(safeTop + 56, Math.round((height - safeBottom - groupHeight) / 2));
   const square = boardSize / 8;
   const barWidth = Math.min(boardSize - 24, 300);
-  const barX = (width - barWidth) / 2;
+  const barX = Math.round((width - barWidth) / 2);
   const actionY = boardY + boardSize + actionGap;
   const half = barWidth / 2;
 
@@ -152,35 +153,8 @@ function font(ctx, weight, size, family) {
 }
 
 function drawBackground(ctx, w, h) {
-  const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, THEME.bgTop);
-  gradient.addColorStop(1, THEME.bgBottom);
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = THEME.bgTop;
   ctx.fillRect(0, 0, w, h);
-
-  const light = ctx.createRadialGradient(w * 0.5, h * 0.28, 0, w * 0.5, h * 0.45, w * 0.95);
-  light.addColorStop(0, 'rgba(255, 252, 245, 0.18)');
-  light.addColorStop(1, 'rgba(255, 252, 245, 0)');
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, w, h);
-
-  const vignette = ctx.createRadialGradient(w * 0.5, h * 0.46, w * 0.25, w * 0.5, h * 0.5, w * 1.05);
-  vignette.addColorStop(0, 'rgba(42, 39, 35, 0)');
-  vignette.addColorStop(1, 'rgba(42, 39, 35, 0.025)');
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, w, h);
-
-  for (const spot of [
-    [w * 0.22, h * 0.28, 0.024],
-    [w * 0.8, h * 0.62, 0.020],
-    [w * 0.5, h * 0.82, 0.016],
-  ]) {
-    const mottle = ctx.createRadialGradient(spot[0], spot[1], 0, spot[0], spot[1], w * 0.34);
-    mottle.addColorStop(0, `rgba(255, 252, 245, ${spot[2]})`);
-    mottle.addColorStop(1, 'rgba(255, 252, 245, 0)');
-    ctx.fillStyle = mottle;
-    ctx.fillRect(0, 0, w, h);
-  }
 
   let seed = ((Math.round(w) * 73856093) ^ (Math.round(h) * 19349663)) >>> 0;
   const rand = () => {
@@ -213,21 +187,8 @@ function drawBackground(ctx, w, h) {
 
 function drawBoardBase(ctx, layout) {
   const { x, y, size } = layout.board;
-  ctx.save();
-  ctx.shadowColor = THEME.boardShadow;
-  ctx.shadowBlur = 22;
-  ctx.shadowOffsetY = 9;
   ctx.fillStyle = THEME.boardLight;
   ctx.fillRect(x, y, size, size);
-  ctx.restore();
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(40, 34, 27, 0.10)';
-  ctx.shadowBlur = 4;
-  ctx.shadowOffsetY = 2;
-  ctx.fillStyle = THEME.boardLight;
-  ctx.fillRect(x, y, size, size);
-  ctx.restore();
 
   ctx.fillStyle = '#6D685E';
   ctx.fillRect(x + 2, y + size, size - 2, 2);
@@ -372,7 +333,6 @@ function drawPieces(ctx, layout, match, anim, now, drag) {
         if (anim.info.castleRook && square === anim.info.castleRook.to) continue;
       }
       const rect = squareRect(layout, square);
-      drawPieceShadow(ctx, rect.x, rect.y, rect.size, 0.9);
     }
   }
 
@@ -395,7 +355,6 @@ function drawPieces(ctx, layout, match, anim, now, drag) {
     const size = layout.board.square * 1.02;
     const dx = drag.x - size / 2;
     const dy = drag.y - size / 2;
-    drawPieceShadow(ctx, dx, dy, size, 1.15);
     drawPiece(ctx, drag.type, drag.color, dx, dy, size);
   }
 
@@ -606,13 +565,8 @@ function drawBar(ctx, layout, view) {
   const label = view.terminal ? '再来一局' : '新对局';
   const undoEnabled = view.match.canUndo;
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(40, 34, 27, 0.10)';
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 3;
   ctx.fillStyle = THEME.paper;
   ctx.fillRect(x, y, w, h);
-  ctx.restore();
 
   ctx.fillStyle = '#E4DCCF';
   ctx.fillRect(x + 2, y + h, w - 2, 2);
