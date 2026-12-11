@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { chooseAiPromotion } from './promotion.js';
 
 /** 对局阶段。 */
 export const PHASE = Object.freeze({
@@ -231,12 +232,17 @@ export class Match {
     const legal = candidates.find((m) => m.to === move.to);
     if (!legal) return null;
 
+    let promotion = String(move.promotion || 'q').toLowerCase();
+    if (legal.promotion && !['r', 'b', 'n'].includes(promotion)) {
+      promotion = chooseAiPromotion(this.chess.fen(), move.from, move.to);
+    }
+
     let applied;
     try {
       applied = this.chess.move({
         from: move.from,
         to: move.to,
-        promotion: legal.promotion ? (move.promotion || 'q') : undefined,
+        promotion: legal.promotion ? promotion : undefined,
       });
     } catch {
       return null;
