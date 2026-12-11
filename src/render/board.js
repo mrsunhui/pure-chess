@@ -470,67 +470,43 @@ function drawThinking(ctx, layout, now) {
 }
 
 function drawTerminal(ctx, layout, terminal) {
-  const cardWidth = Math.min(layout.board.size - 36, 312);
-  const cardHeight = 146;
+  const cardWidth = Math.min(layout.board.size - 48, 288);
+  const cardHeight = 116;
   const x = layout.board.x + (layout.board.size - cardWidth) / 2;
   const y = layout.board.y + (layout.board.size - cardHeight) / 2;
   const center = x + cardWidth / 2;
   const isError = terminal.kind === 'error';
   const win = terminal.kind === 'checkmate' && terminal.subtitle === '你获胜了';
   const loss = terminal.kind === 'checkmate' && terminal.subtitle === '你输了';
-  const accent = isError ? THEME.inkFaint : win ? THEME.player.main : loss ? THEME.ai.main : THEME.drawAccent;
   const subtitle = terminal.subtitle || (terminal.kind === 'draw' ? '无胜负' : '');
 
   ctx.save();
-  ctx.shadowColor = THEME.terminalShadow;
-  ctx.shadowBlur = 28;
-  ctx.shadowOffsetY = 12;
-  const fill = ctx.createLinearGradient(0, y, 0, y + cardHeight);
-  fill.addColorStop(0, THEME.terminalCardTop);
-  fill.addColorStop(1, THEME.terminalCardBottom);
-  ctx.fillStyle = fill;
-  roundRect(ctx, x, y, cardWidth, cardHeight, 18);
+  ctx.shadowColor = 'rgba(40, 34, 27, 0.18)';
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = THEME.terminalCard;
+  roundRect(ctx, x, y, cardWidth, cardHeight, 14);
   ctx.fill();
   ctx.restore();
 
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
-  roundRect(ctx, x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1, 18);
+  roundRect(ctx, x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1, 14);
   ctx.stroke();
-
-  // 顶部一条 24px 的结果色细线，代替图标。
-  ctx.fillStyle = accent;
-  roundRect(ctx, center - 12, y + 18, 24, 2, 1);
-  ctx.fill();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = THEME.inkFaint;
-  font(ctx, 500, 9.5, FONT.sans);
-  ctx.fillText(isError ? '对局中断' : '对局结束', center, y + 34);
-
   ctx.fillStyle = THEME.ink;
-  font(ctx, 600, isError ? 25 : 28, FONT.serif);
-  ctx.fillText(terminal.title, center, y + 66);
+  font(ctx, 600, isError ? 21 : 24, FONT.serif);
+  ctx.fillText(terminal.title, center, y + 35);
 
   ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
-  font(ctx, 500, 13, FONT.sans);
-  ctx.fillText(subtitle, center, y + 94);
-
-  ctx.strokeStyle = THEME.hairline;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(center - 28, y + 111);
-  ctx.lineTo(center + 28, y + 111);
-  ctx.stroke();
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.arc(center, y + 111, 2, 0, Math.PI * 2);
-  ctx.fill();
+  font(ctx, 500, 11.5, FONT.sans);
+  ctx.fillText(subtitle, center, y + 61);
 
   ctx.fillStyle = THEME.inkSoft;
-  font(ctx, 400, 10.5, FONT.sans);
-  ctx.fillText(isError ? '点击棋盘重开' : '点击棋盘再来一局', center, y + 131);
+  font(ctx, 400, 9.5, FONT.sans);
+  ctx.fillText(isError ? '点击棋盘重开' : '点击棋盘再来一局', center, y + 91);
 }
 
 function drawBar(ctx, layout, view) {
