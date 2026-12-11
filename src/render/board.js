@@ -156,30 +156,51 @@ function drawBackground(ctx, w, h) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, w, h);
 
-  // 很淡的纸面光池
-  const light = ctx.createRadialGradient(w * 0.5, h * 0.3, 0, w * 0.5, h * 0.45, w * 0.9);
-  light.addColorStop(0, 'rgba(255, 252, 245, 0.14)');
+  const light = ctx.createRadialGradient(w * 0.5, h * 0.28, 0, w * 0.5, h * 0.45, w * 0.95);
+  light.addColorStop(0, 'rgba(255, 252, 245, 0.18)');
   light.addColorStop(1, 'rgba(255, 252, 245, 0)');
   ctx.fillStyle = light;
   ctx.fillRect(0, 0, w, h);
 
-  // 确定性纸纤维，静态层只画一次
+  const vignette = ctx.createRadialGradient(w * 0.5, h * 0.46, w * 0.25, w * 0.5, h * 0.5, w * 1.05);
+  vignette.addColorStop(0, 'rgba(42, 39, 35, 0)');
+  vignette.addColorStop(1, 'rgba(42, 39, 35, 0.025)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, w, h);
+
+  for (const spot of [
+    [w * 0.22, h * 0.28, 0.024],
+    [w * 0.8, h * 0.62, 0.020],
+    [w * 0.5, h * 0.82, 0.016],
+  ]) {
+    const mottle = ctx.createRadialGradient(spot[0], spot[1], 0, spot[0], spot[1], w * 0.34);
+    mottle.addColorStop(0, `rgba(255, 252, 245, ${spot[2]})`);
+    mottle.addColorStop(1, 'rgba(255, 252, 245, 0)');
+    ctx.fillStyle = mottle;
+    ctx.fillRect(0, 0, w, h);
+  }
+
   let seed = ((Math.round(w) * 73856093) ^ (Math.round(h) * 19349663)) >>> 0;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
   ctx.save();
-  for (let i = 0; i < 900; i += 1) {
+  for (let i = 0; i < 1400; i += 1) {
     const x = rand() * w;
     const y = rand() * h;
-    const len = 0.5 + rand() * 2.2;
+    const long = i % 35 === 0;
+    const len = long ? 4 + rand() * 4 : 0.5 + rand() * 2.8;
     const lightFiber = rand() < 0.5;
-    const alpha = lightFiber ? 0.018 + rand() * 0.02 : 0.012 + rand() * 0.016;
+    const alpha = long
+      ? 0.012 + rand() * 0.012
+      : lightFiber
+        ? 0.024 + rand() * 0.024
+        : 0.016 + rand() * 0.020;
     ctx.strokeStyle = lightFiber
       ? `rgba(255, 252, 245, ${alpha.toFixed(3)})`
       : `rgba(42, 39, 35, ${alpha.toFixed(3)})`;
-    ctx.lineWidth = 0.5;
+    ctx.lineWidth = long ? 0.6 : 0.5;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + len * 0.35, y + len);
@@ -205,6 +226,10 @@ function drawBoardBase(ctx, layout) {
   ctx.fillStyle = THEME.boardLight;
   ctx.fillRect(x, y, size, size);
   ctx.restore();
+
+  ctx.fillStyle = '#6D685E';
+  ctx.fillRect(x + 2, y + size, size - 2, 2);
+  ctx.fillRect(x + size, y + 2, 2, size - 2);
 }
 
 function drawSquares(ctx, layout) {
@@ -217,9 +242,20 @@ function drawSquares(ctx, layout) {
       ctx.fillRect(sx, sy, square, square);
     }
   }
-  ctx.strokeStyle = 'rgba(255, 252, 245, 0.42)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(x + 1.5, y + 1.5, size - 3, size - 3);
+  ctx.strokeStyle = 'rgba(255, 252, 245, 0.50)';
+  ctx.beginPath();
+  ctx.moveTo(x + 1.5, y + 1.5);
+  ctx.lineTo(x + size - 1.5, y + 1.5);
+  ctx.moveTo(x + 1.5, y + 1.5);
+  ctx.lineTo(x + 1.5, y + size - 1.5);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(42, 39, 35, 0.10)';
+  ctx.beginPath();
+  ctx.moveTo(x + size - 1.5, y + 1.5);
+  ctx.lineTo(x + size - 1.5, y + size - 1.5);
+  ctx.lineTo(x + 1.5, y + size - 1.5);
+  ctx.stroke();
   ctx.strokeStyle = THEME.boardEdge;
   ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
 }
@@ -578,6 +614,10 @@ function drawBar(ctx, layout, view) {
   ctx.fillRect(x, y, w, h);
   ctx.restore();
 
+  ctx.fillStyle = '#E4DCCF';
+  ctx.fillRect(x + 2, y + h, w - 2, 2);
+  ctx.fillRect(x + w, y + 2, 2, h - 2);
+
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
@@ -586,6 +626,11 @@ function drawBar(ctx, layout, view) {
   ctx.beginPath();
   ctx.moveTo(x + 1.5, y + 1.5);
   ctx.lineTo(x + w - 1.5, y + 1.5);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(42, 39, 35, 0.08)';
+  ctx.beginPath();
+  ctx.moveTo(x + 1.5, y + h - 1.5);
+  ctx.lineTo(x + w - 1.5, y + h - 1.5);
   ctx.stroke();
 
   if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
