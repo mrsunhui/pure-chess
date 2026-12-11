@@ -35,6 +35,8 @@
 - `final-ivory-selected.png`：选中态 + 双色合法点；
 - `final-ivory-play.png`：AI 落子后的最后一手；
 - `final-ivory-confirm.png`：新对局确认态；
-- `final-ivory-small.png`：320px 小屏。
+- `final-ivory-small.png`：320px 小屏；
+- `final-ivory-press.png`：底栏按住新对局的 wash；
+- `final-ivory-terminal.png`：将死终局 + 「再来一局」。
 
 `final-clay-*` 是上一版陶土 / 炭黑的渲染，保留作对比。

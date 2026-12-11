@@ -139,6 +139,7 @@ try {
     app.thinking = false;
     app.anim = null;
     app.error = null;
+    app.dirty = true;
   });
   await page.waitForTimeout(200);
   s = await state(page);
@@ -173,6 +174,16 @@ try {
   check(restoredFlag === true, '刷新后悔棋样本标记一起恢复');
   await page.screenshot({ path: resolve(QA, '07-restored.png') });
 
+  const pressLayout = await layout(page);
+  await page.mouse.move(pressLayout.newGame.x + pressLayout.newGame.w / 2, pressLayout.newGame.y + 36);
+  await page.mouse.down();
+  await page.waitForTimeout(60);
+  const pressed = await page.evaluate(() => window.__pureChess.pressedControl);
+  check(pressed === 'new', '底栏按压态');
+  await page.screenshot({ path: resolve(QA, '15-press-new-game.png') });
+  await page.mouse.up();
+  await page.waitForTimeout(80);
+
   check(errors.length === 0, `无页面脚本错误（${errors.join(' | ') || '0'}）`);
   await page.close();
 
@@ -181,6 +192,7 @@ try {
     const app = window.__pureChess;
     app.match.reset('4k3/1P6/8/8/8/8/8/4K3 w - - 0 1');
     app.pendingPromotion = null;
+    app.dirty = true;
     app._persist();
   });
   await promo.page.waitForTimeout(200);

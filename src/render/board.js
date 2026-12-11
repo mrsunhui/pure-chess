@@ -18,7 +18,9 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const boardX = (width - boardSize) / 2;
   const boardY = Math.max(safeTop + 56, (height - barHeight - boardSize) / 2);
   const square = boardSize / 8;
-  const buttonWidth = width / 2;
+  const barWidth = Math.min(width, boardSize + margin * 2);
+  const barX = (width - barWidth) / 2;
+  const buttonWidth = barWidth / 2;
   const buttonY = barTop;
   const buttonHeight = BAR_CONTENT;
 
@@ -28,9 +30,9 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
     safeTop,
     safeBottom,
     board: { x: boardX, y: boardY, size: boardSize, square },
-    bar: { top: barTop, height: barHeight, contentHeight: BAR_CONTENT },
-    newGame: { x: 0, y: buttonY, w: buttonWidth, h: buttonHeight },
-    undo: { x: buttonWidth, y: buttonY, w: buttonWidth, h: buttonHeight },
+    bar: { top: barTop, height: barHeight, contentHeight: BAR_CONTENT, contentX: barX, contentWidth: barWidth },
+    newGame: { x: barX, y: buttonY, w: buttonWidth, h: buttonHeight },
+    undo: { x: barX + buttonWidth, y: buttonY, w: buttonWidth, h: buttonHeight },
   };
 }
 
@@ -518,6 +520,14 @@ function drawBar(ctx, layout, view) {
   const { bar, newGame, undo } = layout;
   ctx.fillStyle = THEME.bgBottom;
   ctx.fillRect(0, bar.top, layout.width, bar.height);
+
+  if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
+    const target = view.pressedControl === 'new' ? newGame : undo;
+    ctx.fillStyle = 'rgba(42, 39, 35, 0.05)';
+    roundRect(ctx, target.x + 10, bar.top + 8, target.w - 20, bar.contentHeight - 16, 10);
+    ctx.fill();
+  }
+
   ctx.strokeStyle = THEME.hairline;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -530,8 +540,9 @@ function drawBar(ctx, layout, view) {
   font(ctx, 500, 15, FONT.serif);
 
   const confirm = view.confirmUntil > view.now;
+  const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';
   ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
-  ctx.fillText(confirm ? '再点一次确认' : '新对局', newGame.x + newGame.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
+  ctx.fillText(label, newGame.x + newGame.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
 
   const undoEnabled = view.match.canUndo;
   ctx.save();
@@ -542,8 +553,8 @@ function drawBar(ctx, layout, view) {
 
   ctx.strokeStyle = THEME.hairline;
   ctx.beginPath();
-  ctx.moveTo(layout.width / 2 + 0.5, bar.top + 17);
-  ctx.lineTo(layout.width / 2 + 0.5, bar.top + bar.contentHeight - 17);
+  ctx.moveTo(bar.contentX + bar.contentWidth / 2 + 0.5, bar.top + 17);
+  ctx.lineTo(bar.contentX + bar.contentWidth / 2 + 0.5, bar.top + bar.contentHeight - 17);
   ctx.stroke();
 }
 

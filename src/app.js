@@ -1,6 +1,6 @@
 import { Match, PHASE, describeMoveForAnimation } from './core/match.js';
 import { LocalEngine, randomMove } from './core/ai.js';
-import { computeLayout, hitTest, promotionHit, render, squareAt } from './render/board.js';
+import { computeLayout, hitTest, pointInRect, promotionHit, render, squareAt } from './render/board.js';
 import {
   INITIAL_LEVEL,
   PLACEMENT_GAMES,
@@ -39,6 +39,7 @@ export class App {
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
+    this.pressedControl = null;
     this.staticLayer = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
@@ -106,6 +107,7 @@ export class App {
     this.viewport = view;
     this.pointer = null;
     this.drag = null;
+    this.pressedControl = null;
     this.staticLayer = this.platform.createLayer?.(view.width, view.height, view.dpr) || null;
     this.dirty = true;
   }
@@ -153,6 +155,7 @@ export class App {
       confirmUntil: this.confirmUntil,
       promotion: this.pendingPromotion,
       drag: this.drag,
+      pressedControl: this.pressedControl,
       staticLayer: this.staticLayer,
     });
   }
@@ -166,9 +169,15 @@ export class App {
         startY: event.y,
         candidate: null,
       };
+      const hit = hitTest(this.layout, event.x, event.y);
+      if (hit.type === 'new' || (hit.type === 'undo' && this.match.canUndo)) {
+        this.pressedControl = hit.type;
+        this.dirty = true;
+        return;
+      }
+      this.pressedControl = null;
       if (this.error || this.match.isOver || this.anim || this.thinking || this.pendingPromotion) return;
       if (!this.match.isPlayerTurn) return;
-      const hit = hitTest(this.layout, event.x, event.y);
       if (hit.type !== 'square') return;
       const piece = this.match.pieceAt(hit.square);
       if (piece && piece.color === this.match.turn) this.pointer.candidate = hit.square;
@@ -177,6 +186,14 @@ export class App {
 
     if (event.type === 'move') {
       if (!this.pointer) return;
+      if (this.pressedControl) {
+        const target = this.pressedControl === 'new' ? this.layout.newGame : this.layout.undo;
+        if (!pointInRect(target, event.x, event.y)) {
+          this.pressedControl = null;
+          this.dirty = true;
+        }
+        return;
+      }
       const distance = Math.hypot(event.x - this.pointer.startX, event.y - this.pointer.startY);
       if (!this.drag && this.pointer.candidate && distance > 6) {
         const from = this.pointer.candidate;
@@ -195,6 +212,8 @@ export class App {
 
     if (event.type === 'up') {
       this.pointer = null;
+      this.pressedControl = null;
+      this.dirty = true;
       if (this.drag) {
         const drag = this.drag;
         this.drag = null;
@@ -214,6 +233,7 @@ export class App {
     if (event.type === 'cancel') {
       this.pointer = null;
       this.drag = null;
+      this.pressedControl = null;
       this.match.clearSelection();
       this.dirty = true;
     }
@@ -398,7 +418,7 @@ export class App {
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
-    this.staticLayer = null;
+    this.pressedControl = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     if (this.match.undo()) {
@@ -421,6 +441,8 @@ export class App {
         return;
       }
       this.confirmUntil = this.now + 2500;
+      this.dirty = true;
+      this.platform.vibrate?.();
       return;
     }
     this._reset();
@@ -438,7 +460,7 @@ export class App {
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
-    this.staticLayer = null;
+    this.pressedControl = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];
@@ -522,6 +544,7 @@ export class App {
     this._persist();
     this.pointer = null;
     this.drag = null;
+    this.pressedControl = null;
   }
 
   _restore() {
