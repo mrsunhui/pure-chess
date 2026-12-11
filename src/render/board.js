@@ -119,6 +119,37 @@ function drawBackground(ctx, w, h) {
   gradient.addColorStop(1, THEME.bgBottom);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, w, h);
+
+  // 很淡的纸面光池
+  const light = ctx.createRadialGradient(w * 0.5, h * 0.3, 0, w * 0.5, h * 0.45, w * 0.9);
+  light.addColorStop(0, 'rgba(255, 252, 245, 0.14)');
+  light.addColorStop(1, 'rgba(255, 252, 245, 0)');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, w, h);
+
+  // 确定性纸纤维，静态层只画一次
+  let seed = ((Math.round(w) * 73856093) ^ (Math.round(h) * 19349663)) >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  ctx.save();
+  for (let i = 0; i < 900; i += 1) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const len = 0.5 + rand() * 2.2;
+    const lightFiber = rand() < 0.5;
+    const alpha = lightFiber ? 0.018 + rand() * 0.02 : 0.012 + rand() * 0.016;
+    ctx.strokeStyle = lightFiber
+      ? `rgba(255, 252, 245, ${alpha.toFixed(3)})`
+      : `rgba(42, 39, 35, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + len * 0.35, y + len);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawBoardBase(ctx, layout) {
@@ -127,6 +158,14 @@ function drawBoardBase(ctx, layout) {
   ctx.shadowColor = THEME.boardShadow;
   ctx.shadowBlur = 22;
   ctx.shadowOffsetY = 9;
+  ctx.fillStyle = THEME.boardLight;
+  ctx.fillRect(x, y, size, size);
+  ctx.restore();
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(40, 34, 27, 0.10)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 2;
   ctx.fillStyle = THEME.boardLight;
   ctx.fillRect(x, y, size, size);
   ctx.restore();
@@ -142,8 +181,10 @@ function drawSquares(ctx, layout) {
       ctx.fillRect(sx, sy, square, square);
     }
   }
-  ctx.strokeStyle = THEME.boardEdge;
+  ctx.strokeStyle = 'rgba(255, 252, 245, 0.42)';
   ctx.lineWidth = 1;
+  ctx.strokeRect(x + 1.5, y + 1.5, size - 3, size - 3);
+  ctx.strokeStyle = THEME.boardEdge;
   ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
 }
 
@@ -467,7 +508,10 @@ function drawTerminal(ctx, layout, terminal) {
 
 function drawBar(ctx, layout, view) {
   const { bar, newGame, undo } = layout;
-  ctx.fillStyle = THEME.bgBottom;
+  const barGradient = ctx.createLinearGradient(0, bar.top, 0, bar.top + bar.contentHeight);
+  barGradient.addColorStop(0, THEME.bgTop);
+  barGradient.addColorStop(1, THEME.bgBottom);
+  ctx.fillStyle = barGradient;
   ctx.fillRect(0, bar.top, layout.width, bar.height);
 
   ctx.strokeStyle = THEME.hairline;
