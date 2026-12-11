@@ -28,9 +28,10 @@ Stockfish 是 GPLv3。仓库不提交引擎，但构建出的微信包一旦包�
 
 发布前必须：
 
-- [ ] 在微信小游戏详情页/隐私页提供 **Stockfish 来源、GPLv3 许可证、对应源码获取方式**（源码 URL 或仓库）。
+- [ ] 在微信小游戏详情页/隐私页提供 **Stockfish 来源、GPLv3 许可证、对应源码获取方式**；按 [`GPL_COMPLIANCE.md`](../GPL_COMPLIANCE.md) 执行。
+- [ ] 用 `npm run source:package` 生成源码归档，或公开源码仓库 URL。
 - [ ] 决定代码许可证策略：最稳妥是把包含 Stockfish 的整体分发按 GPLv3 合规处理；仓库自身 MIT 不等于分发物可以只写 MIT。
-- [ ] 保留 `wechat/workers/Copying.txt`，不要删。
+- [ ] 保留 `wechat/workers/Copying.txt` 和 `wechat/legal/GPL-3.0.txt`，不要删。
 - [ ] 记录构建时使用的 Stockfish 版本（`stockfish.js@10.0.2`）和修改（若有）。
 - [ ] 如果无法接受 GPL：不安装引擎，构建为“仅本地陪练”版本；功能可玩，但强度/拟人度下降。
 

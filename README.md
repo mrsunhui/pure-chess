@@ -2,7 +2,7 @@
 
 > 打开即棋盘，安静地下。
 
-一个不登录、不联网、没有菜单、没有难度的国际象棋人机对弈小游戏。当前是 **v0.11 可玩骨架**：规则、棋盘、交互、Stockfish AI（未安装引擎时自动退回本地陪练）、隐藏水平档位、自动存档，以及 Web / 微信小游戏双端壳。
+一个不登录、不联网、没有菜单、没有难度的国际象棋人机对弈小游戏。当前是 **v0.12 可玩骨架**：规则、棋盘、交互、Stockfish AI（未安装引擎时自动退回本地陪练）、隐藏水平档位、自动存档，以及 Web / 微信小游戏双端壳。
 
 ![预览](docs/preview.png)
 
@@ -137,9 +137,15 @@ public/engine/              可选引擎资产（不提交；engine:install 下�
 
 GPLv3、微信类目/备案、真机测试矩阵、商店素材清单见 [`docs/release.md`](docs/release.md) 与 [`docs/store-listing.md`](docs/store-listing.md)。
 
+- GPLv3 合规清单：[`GPL_COMPLIANCE.md`](GPL_COMPLIANCE.md)
+- 许可说明：[`LICENSING.md`](LICENSING.md)
+- 源码归档：`npm run source:package`
+
 ## 许可
 
-- 代码：MIT（见 `LICENSE`）。
+带 Stockfish 的构建按 GPLv3 分发；具体见 [`GPL_COMPLIANCE.md`](GPL_COMPLIANCE.md)。
+
+- 代码：MIT（见 `LICENSE`）；带引擎分发时整体按 GPLv3 合规。
 - 棋子图形：Colin M. L. Burnett（Cburnett），Wikimedia Commons，CC BY-SA 3.0；详见 `assets/pieces/README.md` 与 `NOTICE`。
 - chess.js：MIT。
 - Stockfish：GPLv3。仓库不提交引擎；`engine:install` 只下载到本地。构建微信包时如果带上引擎，分发物就受 GPLv3 约束，必须在发布页/游戏详情页提供来源、许可证与对应源码的获取方式。

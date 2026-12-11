@@ -16,9 +16,10 @@
 
 ## Stockfish（可选安装，不提交）
 
-- 许可：GPLv3
-- 来源：https://stockfishchess.org/
-- `npm run engine:install` 从 npm 下载 `stockfish.js@10.0.2` 到 `public/engine/`，
-  该文件不进入 git。
-- 一旦随小游戏分发，必须提供引擎来源、许可证与对应源码的获取方式；建议放在
-  微信小游戏发布页/隐私页，不新增游戏内二级页面。
+- 许可：GPLv3；完整文本见 `LICENSES/GPL-3.0.txt`。
+- 二进制：`stockfish.js@10.0.2`，由 `npm run engine:install` 下载到 `public/engine/`，不进入 git。
+- 上游源码参考：https://github.com/official-stockfish/Stockfish/tree/sf_10
+- asm.js 构建仓库：https://github.com/nmrugg/stockfish.js
+- 本项目未修改 Stockfish；Worker 桥接层 `wechat/workers/index.js` 为本项目 MIT 代码。
+- 一旦随小游戏分发，必须提供引擎来源、GPLv3 文本与对应源码；检查清单见
+  `GPL_COMPLIANCE.md`。许可证放微信发布页/隐私页，不新增游戏内二级页面。

@@ -11,3 +11,5 @@ node_modules/
 /wechat/workers/Copying.txt
 /wechat/dist/
 /wechat/audio/
+/release/
+/wechat/legal/

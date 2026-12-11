@@ -11,6 +11,14 @@ const OUT = resolve(ROOT, 'wechat/dist/game.js');
 await mkdir(resolve(ROOT, 'wechat/dist'), { recursive: true });
 await mkdir(resolve(ROOT, 'wechat/audio'), { recursive: true });
 await mkdir(resolve(ROOT, 'wechat/workers'), { recursive: true });
+const legalDir = resolve(ROOT, 'wechat/legal');
+await rm(legalDir, { recursive: true, force: true });
+await mkdir(legalDir, { recursive: true });
+await cp(resolve(ROOT, 'LICENSE'), resolve(legalDir, 'LICENSE.txt'));
+await cp(resolve(ROOT, 'NOTICE'), resolve(legalDir, 'NOTICE.txt'));
+await cp(resolve(ROOT, 'LICENSING.md'), resolve(legalDir, 'LICENSING.txt'));
+await cp(resolve(ROOT, 'GPL_COMPLIANCE.md'), resolve(legalDir, 'GPL_COMPLIANCE.txt'));
+await cp(resolve(ROOT, 'LICENSES/GPL-3.0.txt'), resolve(legalDir, 'GPL-3.0.txt'));
 
 await cp(resolve(ROOT, 'assets/audio/click.wav'), resolve(ROOT, 'wechat/audio/click.wav'));
 const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));

@@ -29,6 +29,15 @@
 
 现有素材：`docs/preview.png`、`docs/promotion-panel.png`、`docs/wechat-promotion-panel.jpg`。
 
+## 开源许可
+
+- Stockfish（GPLv3）：https://github.com/official-stockfish/Stockfish/tree/sf_10
+- 本项目源码：发布页源码归档/仓库（发布前填写公开 URL）
+- chess.js（MIT）：https://github.com/jhlywa/chess.js
+- 棋子图形：Colin M. L. Burnett / Wikimedia Commons，CC BY-SA 3.0
+
+如果商店详情页不允许外链，准备书面要约并在发布页保留联系方式；详见 `GPL_COMPLIANCE.md`。
+
 ## 关键词
 
 国际象棋、chess、人机对弈、单机、离线、极简
