@@ -470,8 +470,8 @@ function drawThinking(ctx, layout, now) {
 }
 
 function drawTerminal(ctx, layout, terminal) {
-  const cardWidth = Math.min(layout.board.size - 48, 288);
-  const cardHeight = 116;
+  const cardWidth = Math.min(layout.board.size - 48, 248);
+  const cardHeight = 92;
   const x = layout.board.x + (layout.board.size - cardWidth) / 2;
   const y = layout.board.y + (layout.board.size - cardHeight) / 2;
   const center = x + cardWidth / 2;
@@ -482,8 +482,8 @@ function drawTerminal(ctx, layout, terminal) {
 
   ctx.save();
   ctx.shadowColor = 'rgba(40, 34, 27, 0.18)';
-  ctx.shadowBlur = 20;
-  ctx.shadowOffsetY = 8;
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 7;
   ctx.fillStyle = THEME.terminalCard;
   roundRect(ctx, x, y, cardWidth, cardHeight, 14);
   ctx.fill();
@@ -498,15 +498,11 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = THEME.ink;
   font(ctx, 600, isError ? 21 : 24, FONT.serif);
-  ctx.fillText(terminal.title, center, y + 35);
+  ctx.fillText(terminal.title, center, y + 34);
 
   ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
   font(ctx, 500, 11.5, FONT.sans);
-  ctx.fillText(subtitle, center, y + 61);
-
-  ctx.fillStyle = THEME.inkSoft;
-  font(ctx, 400, 9.5, FONT.sans);
-  ctx.fillText(isError ? '点击棋盘重开' : '点击棋盘再来一局', center, y + 91);
+  ctx.fillText(subtitle, center, y + 62);
 }
 
 function drawBar(ctx, layout, view) {
