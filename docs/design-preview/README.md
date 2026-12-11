@@ -63,7 +63,7 @@
 ## 底栏字体对比
 
 `compare-footer-font.png`：宋体 15 / Sans 14 / Sans 15，常态与确认态。
-最终采用一条悬浮在棋盘下方的长操作条；`compare-longbar.png` 是两枚独立按钮 vs 长操作条的对比。
+最终采用一条悬浮在棋盘下方的**双区操作条**；`compare-longbar.png` 是两枚独立按钮 vs 长操作条的对比。中间接缝和半区按压反馈已加强。
 
 
 ## 纸面质感

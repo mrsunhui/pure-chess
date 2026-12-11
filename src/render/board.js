@@ -569,14 +569,20 @@ function drawBar(ctx, layout, view) {
 
   if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
     const target = view.pressedControl === 'new' ? newGame : undo;
-    ctx.fillStyle = 'rgba(42, 39, 35, 0.035)';
+    ctx.fillStyle = 'rgba(42, 39, 35, 0.05)';
     ctx.fillRect(target.x + 1, y + 1, target.w - 1, h - 2);
   }
 
-  ctx.strokeStyle = THEME.hairline;
+  ctx.strokeStyle = 'rgba(42, 39, 35, 0.19)';
   ctx.beginPath();
   ctx.moveTo(x + w / 2 + 0.5, y + 10);
   ctx.lineTo(x + w / 2 + 0.5, y + h - 10);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 252, 245, 0.58)';
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2 + 1.5, y + 10);
+  ctx.lineTo(x + w / 2 + 1.5, y + h - 10);
   ctx.stroke();
 
   ctx.textAlign = 'center';
