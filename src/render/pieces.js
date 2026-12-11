@@ -64,7 +64,7 @@ export function drawPiece(ctx, type, color, x, y, size, options = {}) {
     }
     if (stroke) {
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = shape.w || 1.5;
+      ctx.lineWidth = (shape.w || 1.5) * (palette.strokeScale || 1);
       ctx.lineCap = shape.cap || 'butt';
       ctx.lineJoin = shape.join || 'miter';
       ctx.stroke();

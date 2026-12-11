@@ -30,4 +30,11 @@
 
 ## 已落地
 
-`final-clay-selected.png`、`final-clay-play.png`、`final-clay-confirm.png` 是陶土 / 炭黑 + 暖纸 A 落地后的实际渲染。
+最终采用 **米白 / 墨黑 + 暖纸 A**：
+
+- `final-ivory-selected.png`：选中态 + 双色合法点；
+- `final-ivory-play.png`：AI 落子后的最后一手；
+- `final-ivory-confirm.png`：新对局确认态；
+- `final-ivory-small.png`：320px 小屏。
+
+`final-clay-*` 是上一版陶土 / 炭黑的渲染，保留作对比。

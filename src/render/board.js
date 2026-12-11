@@ -190,7 +190,12 @@ function drawCheck(ctx, layout, checkSquare, turn) {
   ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
   ctx.strokeStyle = palette.main;
   ctx.globalAlpha = 0.82;
+  ctx.lineWidth = 4.6;
+  ctx.strokeStyle = 'rgba(248, 243, 233, 0.85)';
+  roundRect(ctx, rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4, 4);
+  ctx.stroke();
   ctx.lineWidth = 2;
+  ctx.strokeStyle = palette.main;
   roundRect(ctx, rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4, 4);
   ctx.stroke();
   ctx.globalAlpha = 1;
@@ -209,13 +214,20 @@ function drawLegalMoves(ctx, layout, legal) {
     const capture = Boolean(move.captured) || move.flags.includes('e');
     ctx.beginPath();
     if (capture) {
-      ctx.strokeStyle = THEME.captureRing;
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = THEME.captureRingOuter;
+      ctx.lineWidth = 4.2;
+      ctx.arc(cx, cy, rect.size * 0.3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = THEME.captureRingInner;
+      ctx.lineWidth = 2;
       ctx.arc(cx, cy, rect.size * 0.3, 0, Math.PI * 2);
       ctx.stroke();
     } else {
-      ctx.fillStyle = THEME.legalDot;
-      ctx.arc(cx, cy, rect.size * 0.095, 0, Math.PI * 2);
+      ctx.fillStyle = THEME.legalDotOuter;
+      ctx.arc(cx, cy, rect.size * 0.115, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = THEME.legalDotInner;
+      ctx.arc(cx, cy, rect.size * 0.075, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -410,9 +422,13 @@ function drawCaptureFlash(ctx, layout, flash, now) {
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(40, 36, 31, 0.86)';
+  ctx.fillStyle = THEME.terminalCard;
   roundRect(ctx, cx, cy, chip, chip, 8);
   ctx.fill();
+  ctx.strokeStyle = THEME.terminalBorder;
+  ctx.lineWidth = 1;
+  roundRect(ctx, cx + 0.5, cy + 0.5, chip - 1, chip - 1, 8);
+  ctx.stroke();
   drawPiece(ctx, flash.type, flash.color, cx + (chip - size) / 2, cy + (chip - size) / 2, size, {
     alpha: 1,
   });

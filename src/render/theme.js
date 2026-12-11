@@ -1,5 +1,5 @@
 /**
- * 视觉基调：暖纸、石灰、陶土、炭黑。
+ * 视觉基调：暖纸、石灰、米白、墨黑；朱砂只用于交互强调。
  * 所有颜色集中在这里，方便整体调色；不要在绘制代码里写死颜色。
  */
 export const THEME = {
@@ -17,22 +17,42 @@ export const THEME = {
   boardShadow: 'rgba(40, 34, 27, 0.20)',
 
   lastMove: 'rgba(207, 171, 96, 0.24)',
-  legalDot: 'rgba(42, 39, 35, 0.30)',
-  captureRing: 'rgba(42, 39, 35, 0.50)',
+  legalDotOuter: 'rgba(247, 242, 232, 0.92)',
+  legalDotInner: 'rgba(42, 39, 35, 0.72)',
+  captureRingOuter: 'rgba(247, 242, 232, 0.92)',
+  captureRingInner: 'rgba(42, 39, 35, 0.78)',
 
+  // UI 强调色：不用于棋子本体，只用于选中/将军/终局文字。
   player: {
-    main: '#9C4A33',
-    deep: '#6F3122',
-    light: '#F1E1D7',
-    detail: '#6F3122',
-    glow: 'rgba(156, 74, 51, 0.18)',
+    main: '#B23A2E',
+    deep: '#8E2A20',
+    light: '#F5E2D9',
+    detail: '#8E2A20',
+    glow: 'rgba(178, 58, 46, 0.18)',
   },
   ai: {
-    main: '#2F3330',
-    deep: '#171A18',
-    light: '#E8E2D7',
-    detail: '#E8E2D7',
-    glow: 'rgba(47, 51, 48, 0.18)',
+    main: '#3A5568',
+    deep: '#22384A',
+    light: '#DCE4EE',
+    detail: '#DCE4EE',
+    glow: 'rgba(58, 85, 104, 0.18)',
+  },
+  // 棋子本体：米白 vs 墨黑，靠明度分边。
+  pieces: {
+    w: {
+      main: '#F4EDE2',
+      deep: '#2B2A26',
+      light: '#E3D9C9',
+      detail: '#2B2A26',
+      strokeScale: 1.25,
+    },
+    b: {
+      main: '#2B2A26',
+      deep: '#141311',
+      light: '#F4EDE2',
+      detail: '#F4EDE2',
+      strokeScale: 1.05,
+    },
   },
 
   capsule: 'rgba(40, 36, 31, 0.92)',
@@ -50,6 +70,6 @@ export const FONT = {
 };
 
 export const PIECE_COLORS = {
-  w: THEME.player,
-  b: THEME.ai,
+  w: THEME.pieces.w,
+  b: THEME.pieces.b,
 };
