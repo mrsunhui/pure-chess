@@ -43,6 +43,8 @@ export class App {
     this.engine.setLevel?.(this.level);
     this.error = null;
     this.running = false;
+    this.dirty = true;
+    this.renderCount = 0;
 
     this._loop = this._loop.bind(this);
     this._onResize = this._onResize.bind(this);
@@ -59,6 +61,7 @@ export class App {
     this._restore();
     this._beginTurnAnalysis();
     this.running = true;
+    this.dirty = true;
     this.platform.requestFrame(this._loop);
   }
 
@@ -92,15 +95,40 @@ export class App {
     this.platform.prepare(view);
     this.layout = computeLayout(view.width, view.height, view.safeTop, view.safeBottom);
     this.viewport = view;
+    this.dirty = true;
   }
 
   _loop() {
     if (!this.running) return;
     this.now = this.platform.now();
-    if (this.anim && this.now - this.anim.start >= this.anim.duration) this.anim = null;
-    if (this.captureFlash && this.now >= this.captureFlash.until) this.captureFlash = null;
-    if (this.confirmUntil && this.now >= this.confirmUntil) this.confirmUntil = 0;
 
+    if (this.anim && this.now - this.anim.start >= this.anim.duration) {
+      this.anim = null;
+      this.dirty = true;
+    }
+    if (this.captureFlash && this.now >= this.captureFlash.until) {
+      this.captureFlash = null;
+      this.dirty = true;
+    }
+    if (this.confirmUntil && this.now >= this.confirmUntil) {
+      this.confirmUntil = 0;
+      this.dirty = true;
+    }
+
+    // 思考胶囊/吃子淡出/落子动画/确认倒计时需要连续帧；静止局面只在状态变化时重绘。
+    if (this.thinking || this.anim || this.captureFlash || this.confirmUntil > this.now) {
+      this.dirty = true;
+    }
+
+    if (this.dirty) {
+      this.dirty = false;
+      this._draw();
+    }
+    this.platform.requestFrame(this._loop);
+  }
+
+  _draw() {
+    this.renderCount += 1;
     render(this.ctx, {
       layout: this.layout,
       match: this.match,
@@ -113,12 +141,11 @@ export class App {
       confirmUntil: this.confirmUntil,
       promotion: this.pendingPromotion,
     });
-
-    this.platform.requestFrame(this._loop);
   }
 
   _onTap(px, py) {
     this.now = this.platform.now();
+    this.dirty = true;
     const hit = hitTest(this.layout, px, py);
     if (hit.type === 'new') return this._newGame();
     if (hit.type === 'undo') return this._undo();
@@ -170,6 +197,7 @@ export class App {
   }
 
   _playerMove(from, to, promotion = 'q') {
+    this.dirty = true;
     const before = this.turnAnalysis && this.turnAnalysis.fen === this.match.fen
       ? this.turnAnalysis.score
       : null;
@@ -193,6 +221,7 @@ export class App {
       return;
     }
     this.thinking = true;
+    this.dirty = true;
     this._runAi();
   }
 
@@ -229,6 +258,7 @@ export class App {
     }
 
     this.thinking = false;
+    this.dirty = true;
     if (!result) {
       this.aiToken += 1;
       this.pendingBefore = null;
@@ -272,6 +302,7 @@ export class App {
       };
     }
     this.platform.vibrate?.();
+    this.dirty = true;
   }
 
   _undo() {
@@ -287,6 +318,7 @@ export class App {
     this.turnAnalysis = null;
     this.pendingBefore = null;
     if (this.match.undo()) {
+      this.dirty = true;
       if (this.lastPairHadSample) this.cplSamples.pop();
       this.lastPairHadSample = false;
       this.gameFinalized = false;
@@ -325,6 +357,7 @@ export class App {
     this.lastPairHadSample = false;
     this.gameFinalized = false;
     this.match.reset();
+    this.dirty = true;
     this.platform.storage?.remove(SESSION_KEY);
     this._beginTurnAnalysis();
     this.platform.vibrate?.();
@@ -390,6 +423,7 @@ export class App {
     const restored = data ? Match.fromSession(data) : null;
     if (!restored || !restored.hasPosition) return;
     this.match = restored;
+    this.dirty = true;
     this.lastPairHadSample = false;
     this.gameFinalized = this.match.isOver;
     if (this.match.isAiTurn) {

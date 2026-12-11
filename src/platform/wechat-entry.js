@@ -130,6 +130,8 @@ function createEngine(wxApi) {
 
 const platform = createWechatPlatform();
 const app = new App(platform, { engine: createEngine(wx) });
-// 测试/调试钩子（微信小游戏不可见）。
-if (typeof globalThis !== 'undefined') globalThis.__pureChess = app;
+// 只在 QA/调试构建里暴露测试钩子；正式构建不挂全局。
+if (typeof __PURE_CHESS_DEBUG__ !== 'undefined' && __PURE_CHESS_DEBUG__) {
+  globalThis.__pureChess = app;
+}
 app.start();

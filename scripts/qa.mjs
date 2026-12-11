@@ -86,6 +86,10 @@ try {
   const { page, errors } = await newPage(390, 844);
   let s = await state(page);
   check(s.phase === 'player' && s.ply === 0, '首屏：初始局面，玩家执白');
+  const rendersBefore = await page.evaluate(() => window.__pureChess.renderCount);
+  await page.waitForTimeout(350);
+  const rendersAfter = await page.evaluate(() => window.__pureChess.renderCount);
+  check(rendersAfter - rendersBefore <= 1, '静止局面不持续重绘');
   await page.screenshot({ path: resolve(QA, '01-initial.png') });
 
   await tapSquare(page, 'e2');

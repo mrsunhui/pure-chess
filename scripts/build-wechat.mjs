@@ -12,6 +12,7 @@ await mkdir(resolve(ROOT, 'wechat/dist'), { recursive: true });
 await mkdir(resolve(ROOT, 'wechat/workers'), { recursive: true });
 
 const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
+const debug = process.env.PURE_CHESS_DEBUG === '1';
 if (hasEngine) {
   await cp(resolve(ROOT, 'public/engine/stockfish.js'), resolve(ROOT, 'wechat/workers/stockfish.js'));
   await cp(resolve(ROOT, 'public/engine/Copying.txt'), resolve(ROOT, 'wechat/workers/Copying.txt'));
@@ -34,6 +35,7 @@ await build({
   define: {
     'process.env.NODE_ENV': '"production"',
     __STOCKFISH__: JSON.stringify(hasEngine),
+    __PURE_CHESS_DEBUG__: JSON.stringify(debug),
   },
   logLevel: 'info',
 });
