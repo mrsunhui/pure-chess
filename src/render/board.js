@@ -470,8 +470,8 @@ function drawThinking(ctx, layout, now) {
 }
 
 function drawTerminal(ctx, layout, terminal) {
-  const cardWidth = Math.min(layout.board.size - 48, 248);
-  const cardHeight = 92;
+  const cardWidth = Math.min(layout.board.size - 48, 260);
+  const cardHeight = 104;
   const x = layout.board.x + (layout.board.size - cardWidth) / 2;
   const y = layout.board.y + (layout.board.size - cardHeight) / 2;
   const center = x + cardWidth / 2;
@@ -484,25 +484,23 @@ function drawTerminal(ctx, layout, terminal) {
   ctx.shadowColor = 'rgba(40, 34, 27, 0.18)';
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 7;
-  ctx.fillStyle = THEME.terminalCard;
-  roundRect(ctx, x, y, cardWidth, cardHeight, 14);
-  ctx.fill();
+  ctx.fillStyle = THEME.paper;
+  ctx.fillRect(x, y, cardWidth, cardHeight);
   ctx.restore();
 
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
-  roundRect(ctx, x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1, 14);
-  ctx.stroke();
+  ctx.strokeRect(x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = THEME.ink;
-  font(ctx, 600, isError ? 21 : 24, FONT.serif);
-  ctx.fillText(terminal.title, center, y + 34);
+  font(ctx, 600, isError ? 26 : 30, FONT.serif);
+  ctx.fillText(terminal.title, center, y + 39);
 
   ctx.fillStyle = win ? THEME.player.main : loss ? THEME.ai.main : THEME.inkSoft;
-  font(ctx, 500, 11.5, FONT.sans);
-  ctx.fillText(subtitle, center, y + 62);
+  font(ctx, 500, 13, FONT.sans);
+  ctx.fillText(subtitle, center, y + 70);
 }
 
 function drawBar(ctx, layout, view) {
