@@ -1,0 +1,22 @@
+# 第三方素材与许可
+
+## 棋子图形
+
+- 作者：Colin M. L. Burnett（Wikimedia Commons 用户 Cburnett）
+- 来源：https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
+- 许可：CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/
+- 使用方式：原始 SVG 位于 `assets/pieces/`；`scripts/build-pieces.mjs` 提取路径数据到
+  `src/render/piece-paths.js`，运行时由 Canvas 绘制。棋子图形作为作品组成部分按
+  CC BY-SA 3.0 使用；代码本身按 MIT 使用。
+
+## chess.js
+
+- 许可：MIT
+- 来源：https://github.com/jhlywa/chess.js
+
+## Stockfish（尚未随包分发）
+
+- 许可：GPLv3
+- 来源：https://stockfishchess.org/
+- 接入时必须提供引擎来源、许可证与对应源码的获取方式；建议放在微信小游戏
+  发布页/隐私页，不新增游戏内二级页面。

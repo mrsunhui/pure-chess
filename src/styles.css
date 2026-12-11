@@ -1,0 +1,64 @@
+:root {
+  color-scheme: light;
+  --paper: #f1ece2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #d8d1c4;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+#board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+@media (min-width: 520px) and (min-height: 640px) {
+  body {
+    padding: 24px;
+    background:
+      radial-gradient(circle at 50% 18%, rgba(255, 252, 245, 0.7), transparent 46%),
+      linear-gradient(160deg, #e2dbcd 0%, #cfc6b6 100%);
+  }
+
+  #stage {
+    width: 390px;
+    height: min(844px, calc(100dvh - 48px));
+    border-radius: 28px;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.6) inset,
+      0 34px 80px rgba(55, 45, 32, 0.24),
+      0 4px 18px rgba(55, 45, 32, 0.12);
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "description": "纯粹下棋 · 微信小游戏",
+  "compileType": "game",
+  "libVersion": "3.7.12",
+  "appid": "touristappid",
+  "projectname": "pure-chess",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "minified": false,
+    "postcss": false,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "disableUseStrict": false,
+    "showShadowRootInWxmlPanel": false,
+    "useCompilerPlugins": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "condition": {},
+  "editorSetting": {}
+}

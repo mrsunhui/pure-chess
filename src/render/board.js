@@ -1,0 +1,438 @@
+import { THEME, FONT } from './theme.js';
+import { drawPiece, drawPieceShadow } from './pieces.js';
+
+const FILES = 'abcdefgh';
+const BAR_CONTENT = 72;
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
+
+export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
+  const margin = Math.max(16, Math.round(width * 0.045));
+  const barHeight = BAR_CONTENT + safeBottom;
+  const barTop = height - barHeight;
+  const available = Math.max(220, height - safeTop - barHeight - 24);
+  const boardSize = Math.min(width - margin * 2, available * 0.92, 560);
+  const boardX = (width - boardSize) / 2;
+  const boardY = Math.max(safeTop + 56, (height - barHeight - boardSize) / 2);
+  const square = boardSize / 8;
+  const buttonWidth = width / 2;
+  const buttonY = barTop;
+  const buttonHeight = BAR_CONTENT;
+
+  return {
+    width,
+    height,
+    safeTop,
+    safeBottom,
+    board: { x: boardX, y: boardY, size: boardSize, square },
+    bar: { top: barTop, height: barHeight, contentHeight: BAR_CONTENT },
+    newGame: { x: 0, y: buttonY, w: buttonWidth, h: buttonHeight },
+    undo: { x: buttonWidth, y: buttonY, w: buttonWidth, h: buttonHeight },
+  };
+}
+
+export function squareRect(layout, square) {
+  if (!square || square.length < 2) return null;
+  const file = FILES.indexOf(square[0]);
+  const rank = Number(square[1]);
+  if (file < 0 || !(rank >= 1 && rank <= 8)) return null;
+  const { x, y, square: size } = layout.board;
+  return {
+    x: x + file * size,
+    y: y + (8 - rank) * size,
+    size,
+    file,
+    rank,
+  };
+}
+
+export function squareAt(layout, px, py) {
+  const { x, y, size, square } = layout.board;
+  if (px < x || py < y || px >= x + size || py >= y + size) return null;
+  const file = Math.floor((px - x) / square);
+  const row = Math.floor((py - y) / square);
+  return `${FILES[file]}${8 - row}`;
+}
+
+export function pointInRect(rect, x, y) {
+  return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+}
+
+export function hitTest(layout, x, y) {
+  if (pointInRect(layout.newGame, x, y)) return { type: 'new' };
+  if (pointInRect(layout.undo, x, y)) return { type: 'undo' };
+  const square = squareAt(layout, x, y);
+  return square ? { type: 'square', square } : { type: 'none' };
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function font(ctx, weight, size, family) {
+  ctx.font = `${weight} ${size}px ${family}`;
+}
+
+function drawBackground(ctx, w, h) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, h);
+  gradient.addColorStop(0, THEME.bgTop);
+  gradient.addColorStop(1, THEME.bgBottom);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawBoardBase(ctx, layout) {
+  const { x, y, size } = layout.board;
+  ctx.save();
+  ctx.shadowColor = THEME.boardShadow;
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 9;
+  ctx.fillStyle = THEME.boardLight;
+  roundRect(ctx, x, y, size, size, 5);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSquares(ctx, layout) {
+  const { x, y, size, square } = layout.board;
+  for (let rank = 8; rank >= 1; rank -= 1) {
+    for (let file = 0; file < 8; file += 1) {
+      const sx = x + file * square;
+      const sy = y + (8 - rank) * square;
+      ctx.fillStyle = (file + rank) % 2 === 0 ? THEME.boardLight : THEME.boardDark;
+      ctx.fillRect(sx, sy, square, square);
+    }
+  }
+  ctx.strokeStyle = THEME.boardEdge;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+}
+
+function drawLastMove(ctx, layout, lastMove) {
+  if (!lastMove) return;
+  for (const square of [lastMove.from, lastMove.to]) {
+    const rect = squareRect(layout, square);
+    if (!rect) continue;
+    ctx.fillStyle = THEME.lastMove;
+    ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
+  }
+}
+
+function drawSelection(ctx, layout, selected, color) {
+  if (!selected) return;
+  const rect = squareRect(layout, selected);
+  if (!rect) return;
+  const palette = paletteFor(color);
+  ctx.fillStyle = palette.glow;
+  ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 2.4;
+  roundRect(ctx, rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5, 3);
+  ctx.stroke();
+}
+
+function drawCheck(ctx, layout, checkSquare, turn) {
+  if (!checkSquare) return;
+  const rect = squareRect(layout, checkSquare);
+  if (!rect) return;
+  // 被将军的是当前行棋方。
+  const palette = paletteFor(turn);
+  ctx.fillStyle = palette.glow;
+  ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
+  ctx.strokeStyle = palette.main;
+  ctx.globalAlpha = 0.82;
+  ctx.lineWidth = 2;
+  roundRect(ctx, rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4, 4);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawLegalMoves(ctx, layout, legal) {
+  if (!legal || legal.length === 0) return;
+  const seen = new Set();
+  for (const move of legal) {
+    if (seen.has(move.to)) continue;
+    seen.add(move.to);
+    const rect = squareRect(layout, move.to);
+    if (!rect) continue;
+    const cx = rect.x + rect.size / 2;
+    const cy = rect.y + rect.size / 2;
+    const capture = Boolean(move.captured) || move.flags.includes('e');
+    ctx.beginPath();
+    if (capture) {
+      ctx.strokeStyle = THEME.captureRing;
+      ctx.lineWidth = 2.2;
+      ctx.arc(cx, cy, rect.size * 0.3, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = THEME.legalDot;
+      ctx.arc(cx, cy, rect.size * 0.095, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawCoordinates(ctx, layout) {
+  const { x, y, square } = layout.board;
+  font(ctx, 500, 9, FONT.sans);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  for (let file = 0; file < 8; file += 1) {
+    const light = (file + 1) % 2 === 0;
+    ctx.fillStyle = light ? 'rgba(42, 39, 35, 0.52)' : 'rgba(247, 242, 232, 0.66)';
+    ctx.fillText(FILES[file], x + (file + 1) * square - 4, y + 8 * square - 3);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  for (let row = 0; row < 8; row += 1) {
+    const rank = 8 - row;
+    const light = rank % 2 === 0;
+    ctx.fillStyle = light ? 'rgba(42, 39, 35, 0.52)' : 'rgba(247, 242, 232, 0.66)';
+    ctx.fillText(String(rank), x + 4, y + row * square + 3);
+  }
+}
+
+function drawPieces(ctx, layout, match, anim, now) {
+  const board = match.board;
+  const progress = anim ? clamp((now - anim.start) / anim.duration, 0, 1) : 1;
+
+  // 影子统一先画，避免后画的棋子把影子盖到前一枚棋子上。
+  for (let row = 0; row < 8; row += 1) {
+    for (let file = 0; file < 8; file += 1) {
+      const piece = board[row][file];
+      if (!piece) continue;
+      const square = `${FILES[file]}${8 - row}`;
+      if (anim && progress < 1) {
+        if (square === anim.info.to) continue;
+        if (anim.info.castleRook && square === anim.info.castleRook.to) continue;
+      }
+      const rect = squareRect(layout, square);
+      drawPieceShadow(ctx, rect.x, rect.y, rect.size, 0.9);
+    }
+  }
+
+  for (let row = 0; row < 8; row += 1) {
+    for (let file = 0; file < 8; file += 1) {
+      const piece = board[row][file];
+      if (!piece) continue;
+      const square = `${FILES[file]}${8 - row}`;
+      if (anim && progress < 1) {
+        if (square === anim.info.to) continue;
+        if (anim.info.castleRook && square === anim.info.castleRook.to) continue;
+      }
+      const rect = squareRect(layout, square);
+      drawPiece(ctx, piece.type, piece.color, rect.x, rect.y, rect.size);
+    }
+  }
+
+  if (!anim || progress >= 1) return;
+
+  const t = easeOutCubic(progress);
+  const from = squareRect(layout, anim.info.from);
+  const to = squareRect(layout, anim.info.to);
+
+  if (anim.info.captured && anim.info.capturedSquare) {
+    const capturedRect = squareRect(layout, anim.info.capturedSquare);
+    if (capturedRect) {
+      drawPiece(
+        ctx,
+        anim.info.captured,
+        anim.info.color === 'w' ? 'b' : 'w',
+        capturedRect.x,
+        capturedRect.y,
+        capturedRect.size,
+        { alpha: 0.8 * (1 - progress), scale: 1 - 0.1 * progress },
+      );
+    }
+  }
+
+  if (anim.info.castleRook) {
+    const rookFrom = squareRect(layout, anim.info.castleRook.from);
+    const rookTo = squareRect(layout, anim.info.castleRook.to);
+    drawPiece(
+      ctx,
+      'r',
+      anim.info.color,
+      lerp(rookFrom.x, rookTo.x, t),
+      lerp(rookFrom.y, rookTo.y, t),
+      rookFrom.size,
+    );
+  }
+
+  drawPiece(
+    ctx,
+    anim.info.promotion && progress > 0.72 ? anim.info.promotion : anim.info.piece,
+    anim.info.color,
+    lerp(from.x, to.x, t),
+    lerp(from.y, to.y, t),
+    from.size,
+  );
+}
+
+function drawCaptureFlash(ctx, layout, flash, now) {
+  if (!flash || now >= flash.until) return;
+  const { x, y } = layout.board;
+  const age = now - flash.start;
+  const remaining = flash.until - now;
+  const alpha = clamp(Math.min(age / 120, remaining / 420), 0, 1);
+  const size = 24;
+  const chip = 34;
+  // 放在棋盘上方的留白里，避免盖住格子里的落子提示。
+  const cx = x;
+  const cy = Math.max(layout.safeTop + 6, y - 42);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(40, 36, 31, 0.86)';
+  roundRect(ctx, cx, cy, chip, chip, 8);
+  ctx.fill();
+  drawPiece(ctx, flash.type, flash.color, cx + (chip - size) / 2, cy + (chip - size) / 2, size, {
+    alpha: 1,
+  });
+  ctx.restore();
+}
+
+function drawThinking(ctx, layout, now) {
+  const text = '思考中';
+  font(ctx, 500, 12, FONT.sans);
+  const textWidth = ctx.measureText(text).width;
+  const width = textWidth + 56;
+  const height = 30;
+  const x = (layout.width - width) / 2;
+  const y = Math.max(layout.safeTop + 18, layout.board.y - 43);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(40, 34, 27, 0.20)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  ctx.fillStyle = THEME.capsule;
+  roundRect(ctx, x, y, width, height, 15);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = THEME.capsuleText;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + 16, y + height / 2 + 0.5);
+
+  for (let i = 0; i < 3; i += 1) {
+    const bounce = Math.sin(now / 230 + i * 1.5) * 1.6;
+    ctx.beginPath();
+    ctx.fillStyle = THEME.capsuleText;
+    ctx.arc(x + textWidth + 30 + i * 5, y + height / 2 + bounce, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTerminal(ctx, layout, terminal) {
+  const cardWidth = Math.min(layout.board.size - 28, 300);
+  const cardHeight = 98;
+  const x = layout.board.x + (layout.board.size - cardWidth) / 2;
+  const y = layout.board.y + (layout.board.size - cardHeight) / 2;
+
+  ctx.save();
+  ctx.shadowColor = THEME.terminalShadow;
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 10;
+  ctx.fillStyle = THEME.terminalCard;
+  roundRect(ctx, x, y, cardWidth, cardHeight, 14);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = THEME.terminalBorder;
+  ctx.lineWidth = 1;
+  roundRect(ctx, x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1, 14);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = THEME.ink;
+  font(ctx, 600, 21, FONT.serif);
+  ctx.fillText(terminal.title, x + cardWidth / 2, y + 27);
+
+  const win = terminal.kind === 'checkmate';
+  const subtitleColor = !win
+    ? THEME.inkSoft
+    : terminal.subtitle === '你获胜了'
+      ? THEME.player.main
+      : THEME.ai.main;
+  ctx.fillStyle = subtitleColor;
+  font(ctx, 500, 12, FONT.sans);
+  ctx.fillText(terminal.subtitle, x + cardWidth / 2, y + 51);
+
+  ctx.strokeStyle = THEME.hairline;
+  ctx.beginPath();
+  ctx.moveTo(x + cardWidth * 0.26, y + 65.5);
+  ctx.lineTo(x + cardWidth * 0.74, y + 65.5);
+  ctx.stroke();
+
+  ctx.fillStyle = THEME.inkSoft;
+  font(ctx, 400, 10.5, FONT.sans);
+  ctx.fillText(terminal.kind === 'error' ? '点击棋盘重开' : '点击棋盘再来一局', x + cardWidth / 2, y + 80);
+}
+
+function drawBar(ctx, layout, view) {
+  const { bar, newGame, undo } = layout;
+  ctx.fillStyle = THEME.bgBottom;
+  ctx.fillRect(0, bar.top, layout.width, bar.height);
+  ctx.strokeStyle = THEME.hairline;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, bar.top + 0.5);
+  ctx.lineTo(layout.width, bar.top + 0.5);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  font(ctx, 500, 15, FONT.serif);
+
+  const confirm = view.confirmUntil > view.now;
+  ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
+  ctx.fillText(confirm ? '再点一次确认' : '新对局', newGame.x + newGame.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
+
+  const undoEnabled = view.match.canUndo;
+  ctx.save();
+  ctx.globalAlpha = undoEnabled ? 0.9 : 0.4;
+  ctx.fillStyle = THEME.ink;
+  ctx.fillText('悔棋', undo.x + undo.w / 2, bar.top + bar.contentHeight / 2 + 0.5);
+  ctx.restore();
+
+  ctx.strokeStyle = THEME.hairline;
+  ctx.beginPath();
+  ctx.moveTo(layout.width / 2 + 0.5, bar.top + 17);
+  ctx.lineTo(layout.width / 2 + 0.5, bar.top + bar.contentHeight - 17);
+  ctx.stroke();
+}
+
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {object} view
+ */
+export function render(ctx, view) {
+  const { layout, match, now } = view;
+  ctx.clearRect(0, 0, layout.width, layout.height);
+  drawBackground(ctx, layout.width, layout.height);
+  drawBoardBase(ctx, layout);
+  drawSquares(ctx, layout);
+  drawLastMove(ctx, layout, match.lastMove);
+  drawCheck(ctx, layout, view.checkSquare, match.turn);
+  drawSelection(ctx, layout, match.selected, match.turn);
+  drawLegalMoves(ctx, layout, match.legal);
+  drawCoordinates(ctx, layout);
+  drawPieces(ctx, layout, match, view.anim, now);
+  drawBar(ctx, layout, view);
+  if (view.terminal) drawTerminal(ctx, layout, view.terminal);
+  else if (view.thinking) drawThinking(ctx, layout, now);
+  drawCaptureFlash(ctx, layout, view.captureFlash, now);
+}

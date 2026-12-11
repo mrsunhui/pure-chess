@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+import { chromium } from 'playwright-core';
+import { existsSync, mkdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer } from './serve.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const QA = resolve(ROOT, 'qa');
+mkdirSync(QA, { recursive: true });
+
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].filter(Boolean);
+const executablePath = CHROME_CANDIDATES.find((path) => existsSync(path));
+if (!executablePath) {
+  console.error('找不到 Chrome/Chromium；设置 CHROME_PATH 后重试。');
+  process.exit(1);
+}
+
+const failures = [];
+function check(condition, message) {
+  if (!condition) {
+    failures.push(message);
+    console.error(`✗ ${message}`);
+  } else {
+    console.log(`✓ ${message}`);
+  }
+}
+
+const server = await startServer({ root: 'dist', port: 0 });
+const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
+
+async function newPage(width, height, deviceScaleFactor = 2) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto(server.url, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__pureChess && window.__pureChess.layout);
+  await page.waitForTimeout(250);
+  return { page, errors };
+}
+
+async function state(page) {
+  return page.evaluate(() => window.__pureChess.getState());
+}
+
+async function layout(page) {
+  return page.evaluate(() => window.__pureChess.layout);
+}
+
+function squarePoint(layoutData, square) {
+  const files = 'abcdefgh';
+  const file = files.indexOf(square[0]);
+  const rank = Number(square[1]);
+  const { x, y, square: size } = layoutData.board;
+  return {
+    x: x + file * size + size / 2,
+    y: y + (8 - rank) * size + size / 2,
+  };
+}
+
+async function tapSquare(page, square) {
+  const l = await layout(page);
+  const point = squarePoint(l, square);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForTimeout(90);
+}
+
+async function waitForPlayerTurn(page) {
+  await page.waitForFunction(() => {
+    const app = window.__pureChess;
+    return app && app.getState().phase === 'player';
+  }, { timeout: 8000 });
+}
+
+try {
+  const { page, errors } = await newPage(390, 844);
+  let s = await state(page);
+  check(s.phase === 'player' && s.ply === 0, '首屏：初始局面，玩家执白');
+  await page.screenshot({ path: resolve(QA, '01-initial.png') });
+
+  await tapSquare(page, 'e2');
+  s = await state(page);
+  check(s.selected === 'e2', '点选兵后出现选中态');
+  await page.screenshot({ path: resolve(QA, '02-selected.png') });
+
+  await tapSquare(page, 'e4');
+  s = await state(page);
+  check(s.ply === 1 && s.phase === 'ai' && s.thinking, '落子后进入 AI 回合并显示思考态');
+  await page.screenshot({ path: resolve(QA, '03-thinking.png') });
+
+  await waitForPlayerTurn(page);
+  s = await state(page);
+  check(s.ply === 2, 'AI 已回应，双方各走一步');
+  check(!s.thinking, 'AI 落子后思考态消失');
+  await page.screenshot({ path: resolve(QA, '04-after-ai.png') });
+
+  const l = await layout(page);
+  await page.mouse.click(l.undo.x + l.undo.w / 2, l.undo.y + 36);
+  await page.waitForTimeout(150);
+  s = await state(page);
+  check(s.ply === 0 && s.phase === 'player', '悔棋撤回双方各一步');
+
+  await tapSquare(page, 'd2');
+  await tapSquare(page, 'd4');
+  await waitForPlayerTurn(page);
+  s = await state(page);
+  check(s.ply === 2, '第二盘可正常落子');
+
+  const l2 = await layout(page);
+  await page.mouse.click(l2.newGame.x + l2.newGame.w / 2, l2.newGame.y + 36);
+  await page.waitForTimeout(120);
+  let confirm = await page.evaluate(() => window.__pureChess.getState().confirmPending);
+  check(confirm === true, '对局中第一次点「新对局」进入确认态');
+  await page.screenshot({ path: resolve(QA, '05-confirm-new-game.png') });
+  await page.mouse.click(l2.newGame.x + l2.newGame.w / 2, l2.newGame.y + 36);
+  await page.waitForTimeout(150);
+  s = await state(page);
+  check(s.ply === 0 && s.phase === 'player', '第二次点「新对局」重置棋盘');
+
+  await page.evaluate(() => {
+    const app = window.__pureChess;
+    app.match.reset('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1');
+    app.thinking = false;
+    app.anim = null;
+    app.error = null;
+  });
+  await page.waitForTimeout(200);
+  s = await state(page);
+  check(s.over === true && s.result?.kind === 'checkmate', '将死局面自动进入终局');
+  await page.screenshot({ path: resolve(QA, '06-checkmate.png') });
+
+  const l3 = await layout(page);
+  await page.mouse.click(l3.board.x + l3.board.size / 2, l3.board.y + l3.board.size / 2);
+  await page.waitForTimeout(150);
+  s = await state(page);
+  check(s.ply === 0 && !s.over, '终局点击棋盘重开');
+
+  await tapSquare(page, 'e2');
+  await tapSquare(page, 'e4');
+  await waitForPlayerTurn(page);
+  s = await state(page);
+  check(s.ply === 2, '重开后可以继续对弈');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__pureChess && window.__pureChess.layout);
+  await page.waitForTimeout(250);
+  s = await state(page);
+  check(s.ply === 2 && s.phase === 'player', '刷新后从本地存档恢复对局');
+  await page.screenshot({ path: resolve(QA, '07-restored.png') });
+
+  check(errors.length === 0, `无页面脚本错误（${errors.join(' | ') || '0'}）`);
+  await page.close();
+
+  const small = await newPage(320, 568, 2);
+  const smallLayout = await layout(small.page);
+  check(smallLayout.board.size <= 288.5, '320px 宽屏幕棋盘不溢出');
+  check(smallLayout.width === 320, '320px 屏幕布局宽正确');
+  await small.page.screenshot({ path: resolve(QA, '08-small-320.png') });
+  check(small.errors.length === 0, `320px 无页面脚本错误（${small.errors.join(' | ') || '0'}）`);
+  await small.page.close();
+
+  const desktop = await newPage(1200, 900, 1);
+  const desktopBox = await desktop.page.evaluate(() => {
+    const rect = document.getElementById('stage').getBoundingClientRect();
+    return { width: rect.width, height: rect.height };
+  });
+  check(Math.round(desktopBox.width) === 390, '桌面预览使用 390px 手机画框');
+  await desktop.page.screenshot({ path: resolve(QA, '09-desktop.png') });
+  check(desktop.errors.length === 0, `桌面预览无页面脚本错误（${desktop.errors.join(' | ') || '0'}）`);
+  await desktop.page.close();
+} finally {
+  await browser.close();
+  await server.close();
+}
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} 项失败`);
+  process.exit(1);
+}
+console.log(`\n全部通过；截图在 ${QA}`);
