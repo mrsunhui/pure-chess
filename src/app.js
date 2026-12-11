@@ -41,7 +41,6 @@ export class App {
     this.pointer = null;
     this.drag = null;
     this.pressedControl = null;
-    this.holdNewAt = null;
     this.staticLayer = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
@@ -131,7 +130,6 @@ export class App {
       this.dirty = true;
     }
     if (this.terminalAt && this.now - this.terminalAt < 160) this.dirty = true;
-    if (this.holdNewAt && this.now - this.holdNewAt < 600) this.dirty = true;
     if (this.promotionAt && this.now - this.promotionAt < 160) this.dirty = true;
 
     if (this.dirty) {
@@ -162,7 +160,6 @@ export class App {
       promotion: this.pendingPromotion,
       drag: this.drag,
       pressedControl: this.pressedControl,
-      holdNew: this.holdNewAt ? Math.max(0, Math.min(1, (this.now - this.holdNewAt) / 600)) : 0,
       staticLayer: this.staticLayer,
     });
   }
@@ -177,21 +174,12 @@ export class App {
         candidate: null,
       };
       const hit = hitTest(this.layout, event.x, event.y);
-      if (hit.type === 'new') {
-        this.pressedControl = 'new';
-        const inProgress = this.match.plyCount > 0 && !this.match.isOver && !this.error;
-        this.holdNewAt = inProgress ? this.now : null;
-        this.dirty = true;
-        return;
-      }
-      if (hit.type === 'undo' && this.match.canUndo) {
-        this.pressedControl = 'undo';
-        this.holdNewAt = null;
+      if (hit.type === 'new' || (hit.type === 'undo' && this.match.canUndo)) {
+        this.pressedControl = hit.type;
         this.dirty = true;
         return;
       }
       this.pressedControl = null;
-      this.holdNewAt = null;
       if (this.error || this.match.isOver || this.anim || this.thinking || this.pendingPromotion) return;
       if (!this.match.isPlayerTurn) return;
       if (hit.type !== 'square') return;
@@ -206,7 +194,6 @@ export class App {
         const target = this.pressedControl === 'new' ? this.layout.newGame : this.layout.undo;
         if (!pointInRect(target, event.x, event.y)) {
           this.pressedControl = null;
-          this.holdNewAt = null;
           this.dirty = true;
         }
         return;
@@ -229,20 +216,14 @@ export class App {
 
     if (event.type === 'up') {
       const control = this.pressedControl;
-      const holdStart = this.holdNewAt;
       this.pointer = null;
       this.pressedControl = null;
-      this.holdNewAt = null;
       this.dirty = true;
       if (control) {
         const target = control === 'new' ? this.layout.newGame : this.layout.undo;
         if (pointInRect(target, event.x, event.y)) {
-          const inProgress = this.match.plyCount > 0 && !this.match.isOver && !this.error;
-          if (control === 'new') {
-            if (!inProgress || (holdStart != null && this.now - holdStart >= 600)) this._newGame();
-          } else if (this.match.canUndo) {
-            this._undo();
-          }
+          if (control === 'new') this._newGame();
+          else if (this.match.canUndo) this._undo();
         }
         return;
       }
@@ -266,7 +247,6 @@ export class App {
       this.pointer = null;
       this.drag = null;
       this.pressedControl = null;
-      this.holdNewAt = null;
       this.match.clearSelection();
       this.dirty = true;
     }
@@ -456,7 +436,6 @@ export class App {
     this.pointer = null;
     this.drag = null;
     this.pressedControl = null;
-    this.holdNewAt = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     if (this.match.undo()) {
@@ -490,7 +469,6 @@ export class App {
     this.pointer = null;
     this.drag = null;
     this.pressedControl = null;
-    this.holdNewAt = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];

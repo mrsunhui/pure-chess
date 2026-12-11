@@ -125,13 +125,7 @@ try {
   const l2 = await layout(page);
   const newGamePoint = { x: l2.newGame.x + l2.newGame.w / 2, y: l2.newGame.y + 36 };
 
-  // 短按不应重置进行中的对局
-  await page.mouse.click(newGamePoint.x, newGamePoint.y);
-  await page.waitForTimeout(150);
-  s = await state(page);
-  check(s.ply === 2, '短按「新对局」不重置进行中对局');
-
-  // 从棋盘空白处滑到操作条再松手，也不应触发
+  // 从棋盘空白处滑到操作条再松手，不应触发
   const empty = { x: l2.board.x + l2.board.square * 4 + l2.board.square / 2, y: l2.board.y + l2.board.square * 3 + l2.board.square / 2 };
   await page.mouse.move(empty.x, empty.y);
   await page.mouse.down();
@@ -141,16 +135,11 @@ try {
   s = await state(page);
   check(s.ply === 2, '从棋盘滑到操作条松手不触发新对局');
 
-  // 长按 600ms 才重置
-  await page.mouse.move(newGamePoint.x, newGamePoint.y);
-  await page.mouse.down();
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: resolve(QA, '05-new-game-hold.png') });
-  await page.waitForTimeout(380);
-  await page.mouse.up();
+  // 单击新对局直接重置
+  await page.mouse.click(newGamePoint.x, newGamePoint.y);
   await page.waitForTimeout(150);
   s = await state(page);
-  check(s.ply === 0 && s.phase === 'player', '长按「新对局」重置棋盘');
+  check(s.ply === 0 && s.phase === 'player', '单击「新对局」直接重置棋盘');
   await page.screenshot({ path: resolve(QA, '05-new-game.png') });
 
   await page.evaluate(() => {

@@ -653,12 +653,6 @@ function drawBar(ctx, layout, view) {
   ctx.lineTo(x + w / 2 + 1.5, y + h - 13);
   ctx.stroke();
 
-  const hold = view.holdNew || 0;
-  if (hold > 0) {
-    ctx.fillStyle = 'rgba(42, 39, 35, 0.26)';
-    ctx.fillRect(newGame.x + 18, y + h - 6, (newGame.w - 36) * hold, 1);
-  }
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   font(ctx, 500, 16, FONT.action);
