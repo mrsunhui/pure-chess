@@ -599,6 +599,37 @@ function drawTerminal(ctx, layout, terminal, now, appearedAt) {
   ctx.restore();
 }
 
+function drawPlusIcon(ctx, cx, cy, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 5, cy);
+  ctx.lineTo(cx + 5, cy);
+  ctx.moveTo(cx, cy - 5);
+  ctx.lineTo(cx, cy + 5);
+  ctx.stroke();
+}
+
+function drawUndoIcon(ctx, cx, cy, color) {
+  const r = 4.6;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.arc(cx, cy + 1.5, r, 0, Math.PI, true);
+  ctx.stroke();
+  const lx = cx - r;
+  const ly = cy + 1.5;
+  ctx.beginPath();
+  ctx.moveTo(lx, ly);
+  ctx.lineTo(lx + 4, ly - 3.2);
+  ctx.moveTo(lx, ly);
+  ctx.lineTo(lx + 4, ly + 3.2);
+  ctx.stroke();
+}
+
 function drawBar(ctx, layout, view) {
   const { bar, newGame, undo } = layout;
   const x = bar.contentX;
@@ -654,20 +685,25 @@ function drawBar(ctx, layout, view) {
   ctx.lineTo(x + w / 2 + 1.5, y + h - 8);
   ctx.stroke();
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  font(ctx, 500, 15, FONT.action);
-  ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
-  ctx.fillText(label, newGame.x + newGame.w / 2, y + h / 2 + 0.5);
-
-  if (undoEnabled) {
-    ctx.fillStyle = THEME.ink;
-    ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
-  } else {
+  const parts = [
+    { rect: newGame, icon: 'plus', label, disabled: false, confirm },
+    { rect: undo, icon: 'undo', label: '悔棋', disabled: !undoEnabled, confirm: false },
+  ];
+  for (const part of parts) {
+    font(ctx, 500, 15, FONT.action);
+    const textWidth = ctx.measureText(part.label).width;
+    const groupWidth = 16 + 8 + textWidth;
+    const startX = part.rect.x + (part.rect.w - groupWidth) / 2;
+    const cy = y + h / 2;
+    const color = part.confirm ? THEME.confirm : THEME.ink;
     ctx.save();
-    ctx.globalAlpha = 0.40;
-    ctx.fillStyle = THEME.ink;
-    ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
+    if (part.disabled) ctx.globalAlpha = 0.40;
+    if (part.icon === 'plus') drawPlusIcon(ctx, startX + 8, cy, color);
+    else drawUndoIcon(ctx, startX + 8, cy, color);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(part.label, startX + 24, cy + 0.5);
     ctx.restore();
   }
 }
