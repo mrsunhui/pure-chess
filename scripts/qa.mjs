@@ -7,6 +7,7 @@ import { startServer } from './serve.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const QA = resolve(ROOT, 'qa');
+const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
 mkdirSync(QA, { recursive: true });
 
 const CHROME_CANDIDATES = [
@@ -35,14 +36,14 @@ function check(condition, message) {
 const server = await startServer({ root: 'dist', port: 0 });
 const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
 
-async function newPage(width, height, deviceScaleFactor = 2) {
+async function newPage(width, height, deviceScaleFactor = 2, query = '?engine=local') {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(server.url, { waitUntil: 'networkidle' });
+  await page.goto(server.url + query, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__pureChess && window.__pureChess.layout);
   await page.waitForTimeout(250);
   return { page, errors };
@@ -177,6 +178,21 @@ try {
   await desktop.page.screenshot({ path: resolve(QA, '09-desktop.png') });
   check(desktop.errors.length === 0, `桌面预览无页面脚本错误（${desktop.errors.join(' | ') || '0'}）`);
   await desktop.page.close();
+
+  if (hasEngine) {
+    const sf = await newPage(390, 844, 2, '?engine=stockfish&skill=6&movetime=700');
+    await sf.page.waitForTimeout(600);
+    await tapSquare(sf.page, 'e2');
+    await tapSquare(sf.page, 'e4');
+    await waitForPlayerTurn(sf.page);
+    const sfState = await state(sf.page);
+    check(sfState.ply === 2 && sfState.engine === 'stockfish', 'Stockfish Worker 接手 AI 并返回合法着法');
+    await sf.page.screenshot({ path: resolve(QA, '11-stockfish.png') });
+    check(sf.errors.length === 0, `Stockfish 页面无脚本错误（${sf.errors.join(' | ') || '0'}）`);
+    await sf.page.close();
+  } else {
+    console.log('· 跳过 Stockfish QA（先运行 npm run engine:install）');
+  }
 } finally {
   await browser.close();
   await server.close();

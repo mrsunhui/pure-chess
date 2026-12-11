@@ -184,6 +184,7 @@ function pickWeighted(candidates, temperature) {
 
 export class LocalEngine {
   constructor({ skill = 0.45, timeMs = 600 } = {}) {
+    this.name = 'local';
     this.skill = skill;
     this.timeMs = timeMs;
   }

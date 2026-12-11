@@ -1,6 +1,6 @@
 {
   "name": "pure-chess",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "纯粹下棋 · 微信小游戏与 Web 原型",
@@ -11,6 +11,7 @@
   },
   "scripts": {
     "build:pieces": "node scripts/build-pieces.mjs",
+    "engine:install": "node scripts/fetch-engine.mjs",
     "build:web": "node scripts/build-web.mjs",
     "build:wechat": "node scripts/build-wechat.mjs",
     "build": "npm run build:web && npm run build:wechat",

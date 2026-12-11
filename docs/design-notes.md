@@ -1,4 +1,4 @@
-# 设计笔记 · v0.1
+# 设计笔记 · v0.2
 
 ## 1. 一句话哲学，以及一处修订
 
@@ -54,19 +54,26 @@ v0.1 采用的修订版判据：
 
 ## 5. AI 与匹配
 
-v0.1 是**陪练**，不是最终 AI：
+M3 接 Stockfish asm.js 单线程（`stockfish.js@10.0.2`），失败时退回本地陪练。
+
+- 1.51 MB 纯 JS，不需要 WASM/SharedArrayBuffer，Worker 即可；
+- `Skill Level 6` + 700ms/步 + `Hash 16`；**不要下发 `Threads`**，这个构建会卡住握手；
+- 引擎不提交，`npm run engine:install` 下载；GPLv3；
+- `FallbackEngine` 在首次失败后永久切本地，不每一步重复等超时；
+- 应用启动即 `warmup()`，把握手藏在玩家第一手思考时间里。
+
+本地兜底（未装引擎/引擎失败）：
 
 - 2 层 alpha-beta + 有限吃子延伸；
 - 材料 + 位置表 + 象对；
-- 在接近最优的着法里按 skill 做温度采样，避免每局一模一样；
-- 每步 0.65–1.1 秒随机节奏，而不是固定 3 秒；
-- 主线程分片计算，每片约 10–30ms，先保证不长时间冻结。
+- 在接近最优的着法里按 skill 做温度采样；
+- 主线程分片计算，每片约 10–30ms。
 
-`src/core/uci-engine.js` 是最终形态的接口：注入 Worker，`init()` 后 `chooseMove(fen)`；支持 `UCI_LimitStrength`、`UCI_Elo`、`Skill Level` 等 `setoption`。UI 不需要知道背后是本地引擎还是 Stockfish。
+`src/core/uci-engine.js` 是最终形态的接口：注入 Worker，`init()` 后 `chooseMove(fen)`；支持 `UCI_LimitStrength`、`UCI_Elo`、`Skill Level` 等 `setoption`。UI 不需要知道背后是哪个引擎。
 
 ### 待验证的假设
 
-1. `UCI_Elo` 不等于人类 Elo；Stockfish 的「限强」是引擎式变弱，不是人类式失误。需要真人校准，或在引擎外再加一层人类失误模型（MultiPV + cp loss 温度采样 + 小开局库）。
+1. 这个 asm.js 构建没有 `UCI_Elo`，只有 `Skill Level`。Stockfish 的「限强」是引擎式变弱，不是人类式失误；M4 需要真人校准 + 引擎外的人类失误层（MultiPV + cp loss 温度采样 + 小开局库）。
 2. CPL 估算会被对手强度和开局背谱污染；评估应跳过开局，用中位数/截尾均值抗噪，不能假设 5 局就稳定收敛。
 3. 固定 3 秒不是「更强」，只是「更慢」；在限强模式下尤其如此。
 
@@ -81,9 +88,9 @@ v0.1 是**陪练**，不是最终 AI：
 
 | 风险 | 影响 | 下一步 |
 |---|---|---|
-| Stockfish WASM 在 `wx.createWorker` 内不可用 | 整个引擎方案要改 | M0 一天 spike；失败则评估主线程分片/其他引擎 |
-| WASM + NNUE 包体积/内存/首启 | 首盘第一手可能卡住 | 分包预下载、体积/内存实测、首启等待设计 |
-| `UCI_Elo` 下限（约 1320） | 低水平用户匹配不到 | Skill Level/节点限制 + 人类失误层 |
+| Stockfish 1.5 MB asm.js 在真机 Worker 里加载慢/被限制 | 首步卡顿或不可用 | 微信开发者工具真机验证；失败则回退 LocalEngine/分包预加载 |
+| 引擎在主包占 1.5 MB | 主包不再「极小」 | M5 移入分包，预下载 + Worker 预热 |
+| 无 `UCI_Elo`，Skill Level 与真人水平不一一对应 | 低水平/高水平都可能不准 | 真人校准 + 档位映射 + 人类失误层 |
 | CPL 噪声与对手依赖 | 自动匹配不准 | 离线模拟用户测试台、真人校准、贝叶斯/档位方案 |
 | GPLv3 与「无关于页」冲突 | 发布合规 | 许可证只放发布页/隐私页，游戏内不放二级页面 |
 | 微信类目/软著/备案 | 无法上线 | M5 前确认 |

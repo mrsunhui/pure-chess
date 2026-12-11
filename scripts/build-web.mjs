@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { build } from 'esbuild';
 import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
+const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
 
 await rm(DIST, { recursive: true, force: true });
 await mkdir(DIST, { recursive: true });
@@ -21,10 +23,14 @@ await build({
   sourcemap: true,
   minify: false,
   loader: { '.css': 'css' },
+  define: { __STOCKFISH__: JSON.stringify(hasEngine) },
   logLevel: 'info',
 });
 
 await cp(resolve(ROOT, 'index.html'), resolve(DIST, 'index.html'));
+if (existsSync(resolve(ROOT, 'public/engine'))) {
+  await cp(resolve(ROOT, 'public/engine'), resolve(DIST, 'engine'), { recursive: true });
+}
 
 const js = await stat(resolve(DIST, 'app.js'));
 const css = await stat(resolve(DIST, 'app.css'));

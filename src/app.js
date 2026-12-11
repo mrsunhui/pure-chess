@@ -58,6 +58,7 @@ export class App {
       result: this.match.result,
       check: this.match.inCheck,
       confirmPending: this.confirmUntil > this.platform.now(),
+      engine: this.engine.name || 'unknown',
     };
   }
 

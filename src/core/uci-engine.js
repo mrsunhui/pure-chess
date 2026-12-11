@@ -17,13 +17,16 @@
  * 但必须先在真机/开发者工具验证 WASM 在 Worker 内可用。
  */
 export class UciEngine {
-  constructor(worker, { movetime = 900, options = {} } = {}) {
+  constructor(worker, { movetime = 900, initTimeout = 10000, options = {} } = {}) {
     if (!worker || typeof worker.postMessage !== 'function') {
       throw new Error('UciEngine 需要一个 Worker 实例');
     }
+    this.name = 'stockfish';
     this.worker = worker;
     this.movetime = movetime;
+    this.initTimeout = initTimeout;
     this.options = options;
+    this.initPromise = null;
     this.queue = Promise.resolve();
     this.pending = null;
     this.buffer = [];
@@ -44,16 +47,34 @@ export class UciEngine {
     this.worker.postMessage(command);
   }
 
-  async init() {
+  init() {
+    if (this.ready) return Promise.resolve(this);
+    if (!this.initPromise) {
+      this.initPromise = this._init().catch((error) => {
+        this.initPromise = null;
+        throw error;
+      });
+    }
+    return this.initPromise;
+  }
+
+  async _init() {
     this.send('uci');
-    await this._waitFor((line) => line === 'uciok', 5000);
+    await this._waitFor((line) => line === 'uciok', this.initTimeout);
     for (const [name, value] of Object.entries(this.options)) {
       this.send(`setoption name ${name} value ${value}`);
     }
     this.send('isready');
-    await this._waitFor((line) => line === 'readyok', 5000);
+    await this._waitFor((line) => line === 'readyok', this.initTimeout);
     this.ready = true;
     return this;
+  }
+
+  /** 启动即握手，把首次思考的等待藏到玩家自己思考的时间里。 */
+  warmup() {
+    this.init().catch(() => {
+      /* FallbackEngine 会在 chooseMove 时接管 */
+    });
   }
 
   /**
@@ -149,6 +170,8 @@ export class UciEngine {
     }
     this.pending?.reject?.(new Error('引擎已关闭'));
     this.pending = null;
+    this.initPromise = null;
+    this.ready = false;
     if (typeof this.worker.terminate === 'function') this.worker.terminate();
   }
 }

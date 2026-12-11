@@ -4,14 +4,16 @@
  * 只验证“入口能启动、触摸能走子、渲染不报错”，不能替代真机验证。
  */
 import { chromium } from 'playwright-core';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const QA = resolve(ROOT, 'qa');
-mkdirSync(QA, { recursive: true });
+const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
+await mkdir(QA, { recursive: true });
 
 const candidates = [
   process.env.CHROME_PATH,
@@ -32,10 +34,15 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, devi
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (message) => {
-  if (message.type() === 'error') errors.push(message.text());
+  if (message.type() === 'error') {
+    const url = message.location()?.url || '';
+    if (url.endsWith('/favicon.ico')) return;
+    errors.push(message.text());
+  }
 });
 
-await page.setContent(`<!doctype html><html><body style="margin:0;background:#ddd">
+const harness = `<!doctype html><html><body style="margin:0;background:#ddd">
+<link rel="icon" href="data:,">
 <script>
   const state = { tap: null };
   window.__wxMock = state;
@@ -43,6 +50,14 @@ await page.setContent(`<!doctype html><html><body style="margin:0;background:#dd
     getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, pixelRatio: 2, safeArea: { top: 0, bottom: 844 } }),
     createCanvas: () => { const c = document.createElement('canvas'); c.style.width = '390px'; c.style.height = '844px'; document.body.appendChild(c); return c; },
     onTouchStart: (cb) => { state.tap = cb; },
+    createWorker: (path) => {
+      const inner = new Worker('/wechat/' + path);
+      return {
+        postMessage: (msg) => inner.postMessage(msg),
+        onMessage: (cb) => { inner.onmessage = (event) => cb(event.data); },
+        terminate: () => inner.terminate(),
+      };
+    },
     onHide: () => {}, onShow: () => {}, onWindowResize: () => {},
     getStorageSync: (k) => localStorage.getItem(k) || '',
     setStorageSync: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
@@ -50,9 +65,11 @@ await page.setContent(`<!doctype html><html><body style="margin:0;background:#dd
     vibrateShort: () => {},
   };
   window.__tap = (x,y) => state.tap && state.tap({ touches: [{ clientX: x, clientY: y }] });
-</script></body></html>`);
-
-await page.addScriptTag({ url: `${server.url}/wechat/dist/game.js` });
+</script>
+<script src="/wechat/dist/game.js"></script>
+</body></html>`;
+await writeFile(resolve(QA, 'wechat-harness.html'), harness);
+await page.goto(`${server.url}/qa/wechat-harness.html`, { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__pureChess && window.__pureChess.layout);
 await page.waitForTimeout(250);
 const appState = await page.evaluate(() => window.__pureChess.getState());
@@ -73,9 +90,11 @@ await page.evaluate((p) => window.__tap(p.x, p.y), point('e4'));
 await page.waitForFunction(() => window.__pureChess.getState().phase === 'player', { timeout: 8000 });
 const after = await page.evaluate(() => window.__pureChess.getState());
 if (after.ply !== 2) throw new Error(`小游戏触摸流程走子数不正确：${after.ply}`);
+if (hasEngine && after.engine !== 'stockfish') throw new Error(`小游戏没有用上 Stockfish Worker：${after.engine}`);
+if (!hasEngine && after.engine !== 'local') throw new Error(`小游戏引擎状态异常：${after.engine}`);
 await page.screenshot({ path: resolve(QA, '10-wechat-mock.png') });
 if (errors.length > 0) throw new Error(`小游戏 bundle 报错：${errors.join(' | ')}`);
 
-console.log('✓ 微信小游戏 bundle 启动、渲染、触摸走子均通过');
+console.log(`✓ 微信小游戏 bundle 启动、渲染、触摸走子均通过（引擎：${after.engine}）`);
 await browser.close();
 await server.close();

@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 import { context } from 'esbuild';
 import { cp, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
+const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
 
 await mkdir(DIST, { recursive: true });
 await cp(resolve(ROOT, 'index.html'), resolve(DIST, 'index.html'));
+if (existsSync(resolve(ROOT, 'public/engine'))) {
+  await cp(resolve(ROOT, 'public/engine'), resolve(DIST, 'engine'), { recursive: true });
+}
 
 const ctx = await context({
   absWorkingDir: ROOT,
@@ -22,6 +27,7 @@ const ctx = await context({
   sourcemap: true,
   minify: false,
   loader: { '.css': 'css' },
+  define: { __STOCKFISH__: JSON.stringify(hasEngine) },
   logLevel: 'info',
 });
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { build } from 'esbuild';
-import { mkdir, stat } from 'node:fs/promises';
+import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,6 +9,16 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'wechat/dist/game.js');
 
 await mkdir(resolve(ROOT, 'wechat/dist'), { recursive: true });
+await mkdir(resolve(ROOT, 'wechat/workers'), { recursive: true });
+
+const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
+if (hasEngine) {
+  await cp(resolve(ROOT, 'public/engine/stockfish.js'), resolve(ROOT, 'wechat/workers/stockfish.js'));
+  await cp(resolve(ROOT, 'public/engine/Copying.txt'), resolve(ROOT, 'wechat/workers/Copying.txt'));
+} else {
+  await rm(resolve(ROOT, 'wechat/workers/stockfish.js'), { force: true });
+  await rm(resolve(ROOT, 'wechat/workers/Copying.txt'), { force: true });
+}
 
 await build({
   absWorkingDir: ROOT,
@@ -22,9 +33,10 @@ await build({
   legalComments: 'none',
   define: {
     'process.env.NODE_ENV': '"production"',
+    __STOCKFISH__: JSON.stringify(hasEngine),
   },
   logLevel: 'info',
 });
 
 const info = await stat(OUT);
-console.log(`微信小游戏构建完成：wechat/dist/game.js ${(info.size / 1024).toFixed(1)} KB`);
+console.log(`微信小游戏构建完成：wechat/dist/game.js ${(info.size / 1024).toFixed(1)} KB，引擎 ${hasEngine ? '已复制' : '未安装'}`);
