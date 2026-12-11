@@ -10,7 +10,7 @@ test('手机：棋盘下方一条悬浮操作条', () => {
   assert.equal(layout.newGame.y, layout.undo.y);
   assert.equal(layout.newGame.w, layout.undo.w);
   assert.equal(layout.newGame.x + layout.newGame.w, layout.undo.x);
-  assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 22);
+  assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 30);
   assert.equal(layout.bar.contentX, layout.newGame.x);
   assert.equal(layout.bar.contentWidth, layout.undo.x + layout.undo.w - layout.newGame.x);
   assert.ok(layout.bar.contentWidth <= 320);
@@ -21,7 +21,7 @@ test('大屏：操作条仍居中且不贴边', () => {
   assert.ok(layout.newGame.x > 0);
   assert.ok(layout.undo.x + layout.undo.w < 768);
   assert.ok(layout.newGame.w >= 44);
-  assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 22);
+  assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 30);
 });
 
 test('320px 小屏：操作条不溢出', () => {

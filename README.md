@@ -20,7 +20,7 @@
 - **稳定性**：可取消旧搜索；CPL 样本随对局一起存档；Stockfish 不可用时本地档位仍然生效。
 - **本地兜底 AI**：2 层 alpha-beta + 吃子延伸 + 材料/位置评估 + 按 skill 采样；每步 0.65–1.1 秒随机节奏。
 - **悔棋**：单击执行，撤回双方各一步，无确认、无次数限制；AI 思考中/终局/开局未走子时禁用。底栏有按压反馈，大屏限宽到棋盘宽度。
-- **新对局**：单击直接重置并轻震；终局文案为「再来一局」。不再有确认态。
+- **新对局**：进行中长按 600ms 重置，按住时出现 1px 进度线；开局/终局单击直接重置，终局文案为「再来一局」。
 - **终局**：将死/逼和/三次重复/五十回合/子力不足自动判定，棋盘中央浮出胶囊，点击棋盘重开。
 - **自动存档**：保存 FEN + 着法历史。刷新、切后台、被系统回收后回来，能接着下，悔棋仍然可用。
 - **按需渲染 + 静态缓存**：背景、棋盘、格子缓存到离屏层；坐标/棋子/高亮动态绘制；静止局面不重绘，思考/动画期间只重绘动态层。
@@ -61,7 +61,7 @@ npm run build:wechat
 2. `wechat/project.config.json` 里的 `appid` 是 `touristappid`，正式发布前换成自己的小游戏 AppID。
 3. 装了引擎后，构建会把 `stockfish.js` 复制到 `wechat/workers/`；`game.json` 把 workers 配成**分包**。主包约 **100 KB**，Worker 分包约 **1.51 MB**；启动时 `wx.preDownloadSubpackage` 后台预下载。
 
-> **已在微信开发者工具里实测**：Canvas、触摸走子、新对局确认、升变四子面板、Worker 分包预下载、`uciok`/`readyok` 和 220ms 分析搜索均通过。开发者工具里 UCI 首次就绪约 **5.3s**（含分包/Worker 初始化），第二次约 **0.9s**；这段时间用本地陪练，不阻塞棋盘。**真机与真实网络仍未验证**。实测记录见 [`docs/wechat-runtime.md`](docs/wechat-runtime.md)。
+> **已在微信开发者工具里实测**：Canvas、触摸走子、新对局长按、升变四子面板、Worker 分包预下载、`uciok`/`readyok` 和 220ms 分析搜索均通过。开发者工具里 UCI 首次就绪约 **5.3s**（含分包/Worker 初始化），第二次约 **0.9s**；这段时间用本地陪练，不阻塞棋盘。**真机与真实网络仍未验证**。实测记录见 [`docs/wechat-runtime.md`](docs/wechat-runtime.md)。
 
 隐藏档位/CPL/人类失误层的公式、局限与校准计划见 [`docs/m4-matching.md`](docs/m4-matching.md)；虚拟玩家压力测试见 [`docs/m4-calibration.md`](docs/m4-calibration.md)。
 

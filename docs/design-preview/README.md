@@ -123,3 +123,8 @@
 ## 凹字预览
 
 `compare-deboss.png`：锐利文字 vs 墨色凹印预览。16px 下凹印会损失锐度，代码暂未落地。
+
+
+## 长按新对局
+
+`final-ivory-new-game-hold.png`：按住「新对局」300ms 时的 1px 进度线。操作条距棋盘 30px。

@@ -12,7 +12,7 @@ const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const margin = width >= 600 ? 24 : 8;
   const actionHeight = 44;
-  const actionGap = 22;
+  const actionGap = 30;
   const groupExtra = actionHeight + actionGap;
   const available = Math.max(220, height - safeTop - safeBottom - groupExtra - 24);
   const boardSize = Math.min(width - margin * 2, available * 0.92, 720);
@@ -653,10 +653,16 @@ function drawBar(ctx, layout, view) {
   ctx.lineTo(x + w / 2 + 1.5, y + h - 13);
   ctx.stroke();
 
+  const hold = view.holdNew || 0;
+  if (hold > 0) {
+    ctx.fillStyle = 'rgba(42, 39, 35, 0.26)';
+    ctx.fillRect(newGame.x + 18, y + h - 6, (newGame.w - 36) * hold, 1);
+  }
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   font(ctx, 500, 16, FONT.action);
-  ctx.fillStyle = confirm ? THEME.confirm : THEME.ink;
+  ctx.fillStyle = THEME.ink;
   ctx.fillText(label, newGame.x + newGame.w / 2, y + h / 2 + 0.5);
 
   ctx.save();
