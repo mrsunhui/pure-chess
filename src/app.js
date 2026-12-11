@@ -33,7 +33,6 @@ export class App {
     this.anim = null;
     this.thinking = false;
     this.captureFlash = null;
-    this.confirmUntil = 0;
     this.terminalAt = null;
     this.promotionAt = null;
     this.aiToken = 0;
@@ -91,7 +90,6 @@ export class App {
       over: this.match.isOver,
       result: this.match.result,
       check: this.match.inCheck,
-      confirmPending: this.confirmUntil > this.platform.now(),
       engine: this.engine.name || 'unknown',
       level: this.level,
       promotion: this.pendingPromotion ? this.pendingPromotion.to : null,
@@ -126,13 +124,9 @@ export class App {
       this.captureFlash = null;
       this.dirty = true;
     }
-    if (this.confirmUntil && this.now >= this.confirmUntil) {
-      this.confirmUntil = 0;
-      this.dirty = true;
-    }
 
-    // 思考胶囊/吃子淡出/落子动画/确认倒计时需要连续帧；静止局面只在状态变化时重绘。
-    if (this.thinking || this.anim || this.captureFlash || this.confirmUntil > this.now) {
+    // 思考胶囊/吃子淡出/落子动画需要连续帧；静止局面只在状态变化时重绘。
+    if (this.thinking || this.anim || this.captureFlash) {
       this.dirty = true;
     }
     if (this.terminalAt && this.now - this.terminalAt < 160) this.dirty = true;
@@ -163,7 +157,6 @@ export class App {
       checkSquare: this.match.checkSquare,
       anim: this.anim,
       captureFlash: this.captureFlash,
-      confirmUntil: this.confirmUntil,
       promotion: this.pendingPromotion,
       drag: this.drag,
       pressedControl: this.pressedControl,
@@ -422,7 +415,6 @@ export class App {
     this.thinking = false;
     this.anim = null;
     this.captureFlash = null;
-    this.confirmUntil = 0;
     this.terminalAt = null;
     this.promotionAt = null;
     this.error = null;
@@ -447,18 +439,8 @@ export class App {
 
   _newGame() {
     this.now = this.platform.now();
-    const inProgress = this.match.plyCount > 0 && !this.match.isOver && !this.error;
-    if (inProgress) {
-      if (this.now < this.confirmUntil) {
-        this._reset();
-        return;
-      }
-      this.confirmUntil = this.now + 2500;
-      this.dirty = true;
-      this.platform.vibrate?.();
-      return;
-    }
     this._reset();
+    this.platform.vibrate?.();
   }
 
   _reset() {
@@ -466,7 +448,6 @@ export class App {
     this.thinking = false;
     this.anim = null;
     this.captureFlash = null;
-    this.confirmUntil = 0;
     this.terminalAt = null;
     this.promotionAt = null;
     this.error = null;

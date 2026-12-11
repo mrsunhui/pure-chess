@@ -1,7 +1,6 @@
 # 配色预览
 
 - `compare.png`：当前 / 方案 A 暖纸 / 方案 B 冷石；
-- `warm-confirm.png`：方案 A 下「再点一次确认」的新对局确认态；
 - 单张：`current.png`、`warm.png`、`cool.png`。
 
 这组图只改了颜色 token，**没有**包含：
@@ -114,7 +113,6 @@
 ## 方案一：居中图标 + 文案
 
 `scheme1-icons.png`：320×44 居中双区操作条，左侧 `+ 新对局`，右侧 `↶ 悔棋`。
-`scheme1-icons-confirm.png`：确认态 `+ 再点一次确认`。
 
 
 ## 纯文字美化版

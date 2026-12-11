@@ -124,14 +124,10 @@ try {
 
   const l2 = await layout(page);
   await page.mouse.click(l2.newGame.x + l2.newGame.w / 2, l2.newGame.y + 36);
-  await page.waitForTimeout(120);
-  let confirm = await page.evaluate(() => window.__pureChess.getState().confirmPending);
-  check(confirm === true, '对局中第一次点「新对局」进入确认态');
-  await page.screenshot({ path: resolve(QA, '05-confirm-new-game.png') });
-  await page.mouse.click(l2.newGame.x + l2.newGame.w / 2, l2.newGame.y + 36);
   await page.waitForTimeout(150);
   s = await state(page);
-  check(s.ply === 0 && s.phase === 'player', '第二次点「新对局」重置棋盘');
+  check(s.ply === 0 && s.phase === 'player', '点「新对局」直接重置棋盘');
+  await page.screenshot({ path: resolve(QA, '05-new-game.png') });
 
   await page.evaluate(() => {
     const app = window.__pureChess;

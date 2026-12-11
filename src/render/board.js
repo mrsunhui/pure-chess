@@ -605,8 +605,7 @@ function drawBar(ctx, layout, view) {
   const y = bar.top;
   const w = bar.contentWidth;
   const h = bar.contentHeight;
-  const confirm = view.confirmUntil > view.now;
-  const label = confirm ? '再点一次确认' : view.terminal ? '再来一局' : '新对局';
+  const label = view.terminal ? '再来一局' : '新对局';
   const undoEnabled = view.match.canUndo;
 
   ctx.save();
