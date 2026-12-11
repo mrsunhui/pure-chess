@@ -33,6 +33,35 @@ export function createWechatPlatform(wxApi = wx) {
     moveAudio = null;
   }
 
+  const createLayer = (width, height, dpr = viewport.dpr) => {
+    try {
+      const ratio = Math.min(dpr, 2);
+      let layer;
+      if (typeof wxApi.createOffscreenCanvas === 'function') {
+        layer = wxApi.createOffscreenCanvas({
+          type: '2d',
+          width: Math.round(width * ratio),
+          height: Math.round(height * ratio),
+        });
+      } else if (typeof wxApi.createCanvas === 'function') {
+        // 小游戏里首次 createCanvas 是屏幕画布，后续调用是离屏画布。
+        layer = wxApi.createCanvas();
+      }
+      if (!layer) return null;
+      layer.width = Math.round(width * ratio);
+      layer.height = Math.round(height * ratio);
+      const layerCtx = layer.getContext('2d');
+      if (typeof layerCtx.setTransform === 'function') {
+        layerCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      } else {
+        layerCtx.scale(ratio, ratio);
+      }
+      return { canvas: layer, ctx: layerCtx, width, height, dpr: ratio, ready: false };
+    } catch {
+      return null;
+    }
+  };
+
   const applySize = () => {
     canvas.width = Math.round(viewport.width * viewport.dpr);
     canvas.height = Math.round(viewport.height * viewport.dpr);
@@ -112,6 +141,7 @@ export function createWechatPlatform(wxApi = wx) {
     prepare: () => {
       applySize();
     },
+    createLayer,
     onTap: (handler) => {
       inputHandler = (event) => {
         if (event.type === 'up') handler(event.x, event.y);

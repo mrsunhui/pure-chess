@@ -36,6 +36,7 @@ export class App {
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
+    this.staticLayer = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];
@@ -101,6 +102,7 @@ export class App {
     this.viewport = view;
     this.pointer = null;
     this.drag = null;
+    this.staticLayer = this.platform.createLayer?.(view.width, view.height, view.dpr) || null;
     this.dirty = true;
   }
 
@@ -147,6 +149,7 @@ export class App {
       confirmUntil: this.confirmUntil,
       promotion: this.pendingPromotion,
       drag: this.drag,
+      staticLayer: this.staticLayer,
     });
   }
 
@@ -390,6 +393,7 @@ export class App {
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
+    this.staticLayer = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     if (this.match.undo()) {
@@ -429,6 +433,7 @@ export class App {
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
+    this.staticLayer = null;
     this.turnAnalysis = null;
     this.pendingBefore = null;
     this.cplSamples = [];

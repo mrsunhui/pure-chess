@@ -52,6 +52,20 @@ export function createWebPlatform(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
+  const createLayer = (width, height, dpr = window.devicePixelRatio || 1) => {
+    try {
+      const ratio = Math.min(dpr, 2);
+      const layer = document.createElement('canvas');
+      layer.width = Math.round(width * ratio);
+      layer.height = Math.round(height * ratio);
+      const layerCtx = layer.getContext('2d', { alpha: false });
+      layerCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { canvas: layer, ctx: layerCtx, width, height, dpr: ratio, ready: false };
+    } catch {
+      return null;
+    }
+  };
+
   let inputHandler = null;
   let activePointer = null;
 
@@ -150,6 +164,7 @@ export function createWebPlatform(canvas) {
     height: 844,
     measure,
     prepare,
+    createLayer,
     onTap,
     onInput,
     onResize,

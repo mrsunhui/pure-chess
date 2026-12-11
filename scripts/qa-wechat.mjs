@@ -48,6 +48,7 @@ const harness = `<!doctype html><html><body style="margin:0;background:#ddd">
   window.wx = {
     getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, pixelRatio: 2, safeArea: { top: 0, bottom: 844 } }),
     createCanvas: () => { const c = document.createElement('canvas'); c.style.width = '390px'; c.style.height = '844px'; document.body.appendChild(c); return c; },
+    createOffscreenCanvas: () => document.createElement('canvas'),
     onTouchStart: (cb) => { state.start = cb; },
     onTouchMove: (cb) => { state.move = cb; },
     onTouchEnd: (cb) => { state.end = cb; },
@@ -72,6 +73,8 @@ await page.waitForFunction(() => window.__pureChess && window.__pureChess.layout
 await page.waitForTimeout(250);
 const appState = await page.evaluate(() => window.__pureChess.getState());
 if (appState.phase !== 'player' || appState.ply !== 0) throw new Error('小游戏入口初始状态不正确');
+const layerReady = await page.evaluate(() => Boolean(window.__pureChess.staticLayer?.ready));
+if (!layerReady) throw new Error('小游戏静态棋盘缓存没有建立');
 const layout = await page.evaluate(() => window.__pureChess.layout);
 const point = (square) => {
   const files = 'abcdefgh';

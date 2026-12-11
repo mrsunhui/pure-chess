@@ -90,6 +90,8 @@ try {
   await page.waitForTimeout(350);
   const rendersAfter = await page.evaluate(() => window.__pureChess.renderCount);
   check(rendersAfter - rendersBefore <= 1, '静止局面不持续重绘');
+  const layerReady = await page.evaluate(() => Boolean(window.__pureChess.staticLayer?.ready));
+  check(layerReady, '静态棋盘缓存已建立');
   await page.screenshot({ path: resolve(QA, '01-initial.png') });
 
   await tapSquare(page, 'e2');

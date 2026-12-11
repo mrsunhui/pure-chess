@@ -535,12 +535,29 @@ function drawBar(ctx, layout, view) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {object} view
  */
-export function render(ctx, view) {
-  const { layout, match, now } = view;
-  ctx.clearRect(0, 0, layout.width, layout.height);
+export function drawStatic(ctx, layout) {
   drawBackground(ctx, layout.width, layout.height);
   drawBoardBase(ctx, layout);
   drawSquares(ctx, layout);
+}
+
+export function render(ctx, view) {
+  const { layout, match, now, staticLayer } = view;
+  ctx.clearRect(0, 0, layout.width, layout.height);
+  if (staticLayer && !staticLayer.failed) {
+    try {
+      if (!staticLayer.ready) {
+        drawStatic(staticLayer.ctx, layout);
+        staticLayer.ready = true;
+      }
+      ctx.drawImage(staticLayer.canvas, 0, 0, layout.width, layout.height);
+    } catch {
+      staticLayer.failed = true;
+      drawStatic(ctx, layout);
+    }
+  } else {
+    drawStatic(ctx, layout);
+  }
   drawLastMove(ctx, layout, match.lastMove);
   drawCheck(ctx, layout, view.checkSquare, match.turn);
   drawSelection(ctx, layout, match.selected, match.turn);
