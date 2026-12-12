@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/render/board.js
+ * ZH: 棋盘渲染：布局、棋盘、选中、将军、升变、终局卡与底栏。
+ * EN: Board renderer: layout, board, selection, check, promotion, terminal card, action bar.
+ * Inputs / 输入: Canvas 2D, theme, pieces.
+ * Outputs / 输出: framed board scene.
+ * Reuse / 复用: Medium: layout/visual logic is product-specific.
+ */
+
 import { THEME, FONT } from './theme.js';
 import { drawPiece } from './pieces.js';
 import { parsePath, tracePath } from './svg-path.js';

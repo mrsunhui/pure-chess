@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/render/piece-paths.js
+ * ZH: 棋子矢量路径数据（自动生成，勿手改）。
+ * EN: Chess piece vector path data (generated; do not edit by hand).
+ * Inputs / 输入: Cburnett SVG paths.
+ * Outputs / 输出: PIECE_SHAPES.
+ * Reuse / 复用: Medium: replace with your own assets/license.
+ */
+
+/**
  * 棋子路径（自动生成，请勿直接编辑）
  *
  * 造型：Colin M. L. Burnett（Wikimedia Commons 用户 Cburnett）

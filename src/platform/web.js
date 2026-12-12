@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/platform/web.js
+ * ZH: Web 平台适配：Canvas、DPR、Pointer、音效、存储、Worker。
+ * EN: Web platform adapter: canvas, DPR, pointer input, audio, storage, worker.
+ * Inputs / 输入: DOM APIs.
+ * Outputs / 输出: platform interface consumed by App.
+ * Reuse / 复用: Low: browser-specific.
+ */
+
 function readSafeArea() {
   const probe = document.createElement('div');
   probe.setAttribute('aria-hidden', 'true');

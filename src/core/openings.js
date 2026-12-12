@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/openings.js
+ * ZH: AI 第一手/第二手小开局库。
+ * EN: Small opening book for the AI first and second replies.
+ * Inputs / 输入: UCI move strings.
+ * Outputs / 输出: candidate move arrays.
+ * Reuse / 复用: Medium: replace for another engine/opening set.
+ */
+
+/**
  * 极小的开局回复库：只在 AI 第一手（ply=1）使用。
  * key 是白方第一手落点，value 是黑方常见应法（UCI）。
  * 目的不是背谱，是避免每盘第一步都像引擎。

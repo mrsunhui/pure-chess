@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/human-engine.js
+ * ZH: 类人选着层：MultiPV 候选、温度采样、最大损失与开局书。
+ * EN: Human-like move selection: MultiPV candidates, temperature sampling, loss cap, and opening book.
+ * Inputs / 输入: engine.search(), level profile, openings.
+ * Outputs / 输出: chooseMove()/analyzePosition()。
+ * Reuse / 复用: High: core reusable AI policy.
+ */
+
 import { Chess } from 'chess.js';
 import { FIRST_REPLY_BOOK, SECOND_REPLY_BOOK } from './openings.js';
 import { profileForLevel } from './level.js';
@@ -11,6 +21,7 @@ import { profileForLevel } from './level.js';
  *
  * 它不是 Maia，也不假装是。目标是把「引擎式限强」变成「像人一样偶尔下错」。
  * 所有参数在 level.js 里，方便以后用真人数据校准。
+ * EN: Wrap an engine and sample MultiPV candidates with human-like error.
  */
 export class HumanEngine {
   constructor(engine, { level = 4, rng = Math.random } = {}) {
@@ -28,6 +39,7 @@ export class HumanEngine {
     this.engine.setOption?.('MultiPV', this.profile.multipv);
   }
 
+  // EN: Set the hidden level and refresh the engine profile.
   setLevel(level) {
     this.level = level;
     this.profile = profileForLevel(level);
@@ -36,6 +48,7 @@ export class HumanEngine {
   }
 
   /** 低端设备降低固定深度；CPL 分析与 AI 搜索同步使用。 */
+  // EN: Cap search depth for low-end devices.
   setDepth(depth) {
     const value = Math.max(4, Math.min(12, Math.round(Number(depth) || 8)));
     this.depthCap = value;
@@ -87,6 +100,7 @@ export class HumanEngine {
     return pool[pool.length - 1];
   }
 
+  // EN: Choose a move from MultiPV candidates, or return an opening-book move.
   async chooseMove(fen, context = {}) {
     const book = this._bookMove(fen, context);
     if (book) {
@@ -123,6 +137,7 @@ export class HumanEngine {
   /**
    * 用户回合的后台分析：返回用户视角（行棋方视角）的最优评分。
    * 和 AI 搜索共用同一个 Worker 队列；用户想得久就有结果，想得快就跳过。
+   * EN: Analyze the user position for the post-game CPL review.
    */
   async analyzePosition(fen, { depth = this.profile.depth, movetime = this.profile.analyzeMs } = {}) {
     if (!this.engine?.search) return null;

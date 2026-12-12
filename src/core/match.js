@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/match.js
+ * ZH: 对局状态机：规则、合法着法、终局、悔棋、认输、会话。
+ * EN: Match state machine: rules, legal moves, terminal states, undo, resign, session.
+ * Inputs / 输入: chess.js, promotion.
+ * Outputs / 输出: pure gameplay API and result object.
+ * Reuse / 复用: Highest: portable rules/state layer.
+ */
+
 import { Chess } from 'chess.js';
 import { chooseAiPromotion } from './promotion.js';
 
@@ -11,12 +21,14 @@ export const PHASE = Object.freeze({
 /**
  * 一局棋的纯状态机：不碰 DOM、Canvas、计时器或存储。
  * UI 与 AI 只通过这里的方法读写局面。
+ * EN: State machine for rules, turns, terminal states, undo, resign, and sessions.
  */
 export class Match {
   constructor(fen) {
     this.reset(fen);
   }
 
+  // EN: Reset the match to a FEN position.
   reset(fen) {
     this.chess = fen ? new Chess(fen) : new Chess();
     this.started = Boolean(fen);
@@ -66,6 +78,7 @@ export class Match {
     return this.started || this.plyCount > 0;
   }
 
+  // EN: Serialize the match for persistence.
   toSession() {
     if (!this.hasPosition) return null;
     return {
@@ -132,6 +145,7 @@ export class Match {
   }
 
   /** 规则层终局描述，供胶囊使用。 */
+  // EN: Return the terminal result, or null.
   getResult() {
     if (!this.chess.isGameOver()) return null;
     if (this.chess.isCheckmate()) {
@@ -177,6 +191,7 @@ export class Match {
   }
 
   /** 选中己方棋子；返回事件，供 UI 决定是否重绘。 */
+  // EN: Select a square and compute its legal moves.
   select(square) {
     if (this.phase !== PHASE.PLAYER || typeof square !== 'string') {
       return { type: 'ignored' };
@@ -196,6 +211,7 @@ export class Match {
   }
 
   /** 玩家认输：保留当前局面和历史，但强制进入终局。 */
+  // EN: Resign the current game.
   resign() {
     if (this.isOver) return null;
     this.selected = null;
@@ -211,6 +227,7 @@ export class Match {
   }
 
   /** 玩家走子。返回 { type:'move', move, phase, result } 或 null。 */
+  // EN: Apply a player move.
   move(from, to, promotion = 'q') {
     if (this.phase !== PHASE.PLAYER) return null;
     let candidates = [];
@@ -243,6 +260,7 @@ export class Match {
   }
 
   /** AI 走子；调用方保证 phase 为 AI。 */
+  // EN: Apply a validated AI move.
   applyAiMove(move) {
     if (this.phase !== PHASE.AI || !move || typeof move.from !== 'string') return null;
     let candidates = [];
@@ -280,6 +298,7 @@ export class Match {
   }
 
   /** 悔棋一次撤回双方各一步；不可用时返回 false。 */
+  // EN: Undo one move.
   undo() {
     if (!this.canUndo) return false;
     this.chess.undo();

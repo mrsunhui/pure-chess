@@ -1,6 +1,17 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/engine.js
+ * ZH: 引擎失败回退包装：主引擎失败一次后永久走本地。
+ * EN: Engine fallback wrapper: switch permanently to the fallback after one primary failure.
+ * Inputs / 输入: primary engine, fallback engine.
+ * Outputs / 输出: chooseMove()/analyzePosition()/cancel()。
+ * Reuse / 复用: High: generic resilience wrapper.
+ */
+
+/**
  * 引擎兜底包装：主引擎（Stockfish/UCI）失败时自动退回本地陪练。
  * 只失败一次，之后直接走兜底，避免每一步都等一次超时。
+ * EN: Fall back permanently after the primary engine fails once.
  */
 export class FallbackEngine {
   constructor(primary, fallback) {

@@ -1,3 +1,10 @@
+/*
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/styles.css
+ * ZH: Web 预览页的基础排版与容器样式。
+ * EN: Base layout and container styles for the Web preview shell.
+ */
+
 :root {
   color-scheme: light;
   --paper: #ddd5c7;

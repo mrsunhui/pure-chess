@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/main.js
+ * ZH: Web 入口：创建 Canvas 平台、引擎与 App。
+ * EN: Web entry: create the canvas platform, engine, and App.
+ * Inputs / 输入: DOM, web platform, UCI worker.
+ * Outputs / 输出: 启动 Web 版应用。
+ * Reuse / 复用: Low: Web bootstrap only.
+ */
+
 import './styles.css';
 import { App } from './app.js';
 import { createWebPlatform } from './platform/web.js';

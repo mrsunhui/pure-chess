@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/render/theme.js
+ * ZH: 视觉主题：颜色、字体、棋子色。
+ * EN: Visual theme: colors, fonts, piece palettes.
+ * Inputs / 输入: None.
+ * Outputs / 输出: THEME/FONT/PIECE_COLORS.
+ * Reuse / 复用: Low-medium: product-specific brand.
+ */
+
+/**
  * 视觉基调：暖纸、石灰、米白、墨黑；朱砂只用于交互强调。
  * 所有颜色集中在这里，方便整体调色；不要在绘制代码里写死颜色。
  */

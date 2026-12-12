@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/level.js
+ * ZH: 隐藏难度与局末自适应：placement、CPL 修正、复盘约束。
+ * EN: Hidden level and post-game adaptation: placement, CPL correction, review constraints.
+ * Inputs / 输入: Pure functions; no external dependencies.
+ * Outputs / 输出: level 更新、CPL 换算、Stockfish profile。
+ * Reuse / 复用: Highest: pure, portable, testable.
+ */
+
+/**
  * 隐藏水平档位。
  *
  * 用户永远看不到数字。系统只记一个 1–10 的 level，用来决定：
@@ -17,6 +27,7 @@ export const PROVISIONAL_GAMES = 8;
 export const CPL_REFERENCE_LEVEL = 4;
 export const MIN_CPL_SAMPLES = 3;
 
+// EN: Clamp and round a level to 0.1 within 1–10.
 export function clampLevel(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return INITIAL_LEVEL;
@@ -27,6 +38,7 @@ export function clampLevel(value) {
  * 对手强度修正：CPL 是在“当前 AI 档位”下测的，强 AI 会让玩家显得更差。
  * 折算回 level 4 基准，避免档位越高 → CPL 越高 → 档位更高的反馈。
  * 系数是启发式（3.5%/档，夹在 0.8–1.12），真人校准后应重标。
+ * EN: Adjust CPL so a stronger opponent is not penalized as much.
  */
 export function adjustCplForOpponent(acpl, opponentLevel, reference = CPL_REFERENCE_LEVEL) {
   if (!Number.isFinite(acpl) || acpl < 0) return null;
@@ -36,6 +48,7 @@ export function adjustCplForOpponent(acpl, opponentLevel, reference = CPL_REFERE
 }
 
 /** 平均每步 centipawn loss → 观察到的水平档位（粗表，待真人校准）。 */
+// EN: Map average centipawn loss to a coarse 1–10 level.
 export function acplToLevel(acpl) {
   if (!Number.isFinite(acpl) || acpl < 0) return null;
   if (acpl <= 20) return 10;
@@ -53,6 +66,7 @@ export function acplToLevel(acpl) {
 /**
  * 复盘修正不能反转本局胜负方向：
  * 胜局只能持平或继续上升，负局只能持平或继续下降，和局不调整。
+ * EN: Keep a review-driven level aligned with the game outcome.
  */
 export function constrainReviewLevel(candidate, levelAtEnd, outcome) {
   const end = clampLevel(levelAtEnd);
@@ -63,11 +77,13 @@ export function constrainReviewLevel(candidate, levelAtEnd, outcome) {
 }
 
 /** Placement 3 局后的对称目标：每胜 +0.45，每负 −0.45。 */
+// EN: Target level after placement from wins and losses.
 export function placementTarget(startLevel, wins = 0, losses = 0) {
   return clampLevel(clampLevel(startLevel) + (wins - losses) * 0.45);
 }
 
 /** 3 局结束后把当前档位向对称目标收 75%，消除先赢后输的顺序偏差。 */
+// EN: Converge the placement level toward its target.
 export function finishPlacementLevel(level, startLevel, wins = 0, losses = 0, strength = 0.5) {
   const current = clampLevel(level);
   const target = placementTarget(startLevel, wins, losses);
@@ -75,6 +91,7 @@ export function finishPlacementLevel(level, startLevel, wins = 0, losses = 0, st
 }
 
 /** 1–10 → Stockfish Skill Level 0–20。 */
+// EN: Map the hidden level to Stockfish Skill Level 0–20.
 export function skillForLevel(level) {
   const l = clampLevel(level);
   return Math.max(1, Math.min(20, Math.round(1 + ((l - 1) * 19) / 9)));
@@ -86,6 +103,7 @@ export function skillForLevel(level) {
  * 胜负是主信号：快棋没有可靠 CPL 时也必须能快速响应。
  * CPL 只做有上限的修正，不能再单独把档位撑住。
  * 前 3 局是 placement：步长更大，但仍设单局上限。
+ * EN: Update the hidden level after one game.
  */
 export function updateLevel(level, { acpl = null, outcome = 'draw', placement = false, provisional = false } = {}) {
   const current = clampLevel(level);
@@ -112,6 +130,7 @@ export function updateLevel(level, { acpl = null, outcome = 'draw', placement = 
 }
 
 /** 把终局描述转成 win/loss/draw（从用户视角）。 */
+// EN: Convert a terminal result into win/loss/draw.
 export function outcomeFromResult(result) {
   if (!result) return 'draw';
   if (result.kind === 'resign') return 'loss';
@@ -125,6 +144,7 @@ export function outcomeFromResult(result) {
  * CPL：beforeUser 是用户走子前、从用户视角的评分；
  * afterAi 是用户走子后、从 AI 视角的评分。
  * 用户走子后的评分 = -afterAi，所以 CPL = beforeUser - (-afterAi)。
+ * EN: Compute CPL from the user and AI evaluations.
  */
 export function cplFromScores(beforeUser, afterAi) {
   if (!Number.isFinite(beforeUser) || !Number.isFinite(afterAi)) return null;
@@ -132,6 +152,7 @@ export function cplFromScores(beforeUser, afterAi) {
 }
 
 /** 抗噪的平均 CPL：样本足够时去掉首尾 10%。 */
+// EN: Average valid CPL samples.
 export function averageCpl(samples) {
   if (!Array.isArray(samples) || samples.length === 0) return null;
   const sorted = samples.filter(Number.isFinite).slice().sort((a, b) => a - b);
@@ -142,6 +163,7 @@ export function averageCpl(samples) {
 }
 
 /** 样本太少时不要把噪声当成档位信号。 */
+// EN: Require a minimum number of CPL samples.
 export function reliableAverageCpl(samples, min = MIN_CPL_SAMPLES) {
   if (!Array.isArray(samples)) return null;
   const count = samples.filter(Number.isFinite).length;
@@ -151,6 +173,7 @@ export function reliableAverageCpl(samples, min = MIN_CPL_SAMPLES) {
 
 
 /** cp（行棋方视角）→ 胜率。只用于复盘质量，不是 Elo。 */
+// EN: Logistic win probability from centipawns.
 export function winProbability(cp) {
   if (!Number.isFinite(cp)) return null;
   const clamped = Math.max(-1200, Math.min(1200, cp));
@@ -160,6 +183,7 @@ export function winProbability(cp) {
 /**
  * 一步棋的胜率损失：走子前是玩家视角，走子后是 AI 视角。
  * 返回 0–1；越大表示这步越差。
+ * EN: Difference in win probability before and after a move.
  */
 export function winProbLoss(beforeUser, afterAi) {
   if (!Number.isFinite(beforeUser) || !Number.isFinite(afterAi)) return null;
@@ -195,6 +219,7 @@ function interpolateLow(l) {
   };
 }
 
+// EN: Build the Stockfish/HumanEngine profile for a level.
 export function profileForLevel(level) {
   const l = clampLevel(level);
   const weakness = 10 - l;

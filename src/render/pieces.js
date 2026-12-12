@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/render/pieces.js
+ * ZH: 棋子绘制：路径缓存、颜色、描边、接触阴影。
+ * EN: Piece renderer: path cache, colors, strokes, contact shadow.
+ * Inputs / 输入: Canvas 2D, piece paths, theme.
+ * Outputs / 输出: drawPiece() output.
+ * Reuse / 复用: Medium: reusable if pieces are replaced.
+ */
+
 import { PIECE_SHAPES } from './piece-paths.js';
 import { parsePath, tracePath } from './svg-path.js';
 import { PIECE_COLORS } from './theme.js';

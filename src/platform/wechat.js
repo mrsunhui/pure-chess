@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/platform/wechat.js
+ * ZH: 微信小游戏平台适配：Canvas、触摸、DPR、存储、音效、生命周期。
+ * EN: WeChat mini-game platform adapter: canvas, touch, DPR, storage, audio, lifecycle.
+ * Inputs / 输入: wx APIs.
+ * Outputs / 输出: platform interface consumed by App.
+ * Reuse / 复用: Low: WeChat-specific.
+ */
+
+/**
  * 微信小游戏平台适配层。
  *
  * 与 Web 层保持同一接口，App 与渲染器不知道自己在哪个平台。

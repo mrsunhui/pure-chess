@@ -1,6 +1,17 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/deferred-engine.js
+ * ZH: 延迟升级引擎：先用本地引擎，Worker 就绪后切换。
+ * EN: Deferred engine: use a local fallback first, then upgrade when the Worker is ready.
+ * Inputs / 输入: fallback engine, upgrade factory.
+ * Outputs / 输出: 可取消的 chooseMove()/analyzePosition()。
+ * Reuse / 复用: High: generic progressive initialization pattern.
+ */
+
+/**
  * 延迟引擎：主包启动时先用本地陪练，Worker 分包下载完成后再切到 Stockfish。
  * 这样首屏不需要等 1.5 MB 引擎，第一手也不会被下载卡住。
+ * EN: Use a local engine first and upgrade when the strong engine is ready.
  */
 export class DeferredEngine {
   constructor(fallback) {

@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/render/svg-path.js
+ * ZH: SVG path 解析与 Canvas 描边。
+ * EN: SVG path parser and Canvas tracer.
+ * Inputs / 输入: SVG path strings.
+ * Outputs / 输出: parsePath()/tracePath().
+ * Reuse / 复用: High: generic SVG path utility.
+ */
+
+/**
  * 极简 SVG path 解析器。
  *
  * 只支持棋子素材实际使用的命令：M L H V C S Q T A Z（大小写）。

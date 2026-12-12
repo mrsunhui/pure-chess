@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/platform/wechat-entry.js
+ * ZH: 微信小游戏入口：Worker 包装、引擎预下载、分包与启动。
+ * EN: WeChat mini-game entry: worker wrapper, engine preload, subpackage, startup.
+ * Inputs / 输入: wx APIs, Stockfish worker.
+ * Outputs / 输出: App startup and engine factory.
+ * Reuse / 复用: Low: WeChat-specific.
+ */
+
 import { App } from '../app.js';
 import { createWechatPlatform } from './wechat.js';
 import { LocalEngine } from '../core/ai.js';

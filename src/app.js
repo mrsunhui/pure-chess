@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/app.js
+ * ZH: 应用总控制器：状态、输入、AI 调度、终局、自适应与存储。
+ * EN: Application controller: state, input, AI scheduling, terminal flow, adaptation, and persistence.
+ * Inputs / 输入: platform, engine, level/match; DOM/canvas via platform.
+ * Outputs / 输出: 对局状态、渲染、输入、音效与持久化调用。
+ * Reuse / 复用: High: game orchestration patterns; low: UI coupling.
+ */
+
 import { Match, PHASE, describeMoveForAnimation } from './core/match.js';
 import { APP_VERSION } from './version.js';
 import { LocalEngine, randomMove } from './core/ai.js';

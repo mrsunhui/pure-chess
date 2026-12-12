@@ -1,3 +1,13 @@
+/**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/ai.js
+ * ZH: 本地保底引擎：浅层搜索、位置评估、随机走子。
+ * EN: Local fallback engine: shallow search, positional evaluation, random move.
+ * Inputs / 输入: chess.js, FEN.
+ * Outputs / 输出: chooseMove()/randomMove() 的合法着法。
+ * Reuse / 复用: Medium: portable fallback, not a strong engine.
+ */
+
 import { Chess } from 'chess.js';
 
 /**

@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: src/core/uci-engine.js
+ * ZH: UCI 引擎适配：Worker 握手、搜索队列、MultiPV、取消。
+ * EN: UCI engine adapter: worker handshake, search queue, MultiPV, cancellation.
+ * Inputs / 输入: Worker-like object; UCI text protocol.
+ * Outputs / 输出: search()/chooseMove()/analyzePosition().
+ * Reuse / 复用: Medium-high: adapt the worker interface.
+ */
+
+/**
  * 通用 UCI 引擎适配器（Stockfish 等）。
  *
  * 设计目标：
@@ -10,6 +20,7 @@
  *
  * 注意：当前使用的 asm.js Stockfish 10 收到 `setoption name Threads` 会卡住
  * 握手，所以项目里不要下发 Threads。
+ * EN: Adapt a Worker-like UCI engine to a promise-based search API.
  */
 export class UciEngine {
   constructor(worker, { movetime = 900, initTimeout = 10000, options = {} } = {}) {
@@ -92,6 +103,7 @@ export class UciEngine {
     });
   }
 
+  // EN: Return the best move as { from, to, promotion }.
   async chooseMove(fen, options = {}) {
     const result = await this.search(fen, {
       movetime: options.movetime ?? this.movetime,
@@ -104,6 +116,7 @@ export class UciEngine {
    * @param {string} fen
    * @param {{movetime?:number,multipv?:number}} [options]
    * @returns {Promise<{move:{from:string,to:string,promotion?:string},candidates:Array}|null>}
+   * EN: Run a search and return the move plus MultiPV candidates.
    */
   search(fen, { movetime = this.movetime, multipv = 1, depth = null } = {}) {
     const generation = this.generation;
@@ -278,6 +291,7 @@ export class UciEngine {
   }
 
   /** 取消当前搜索，并让尚未开始的排队任务失效。 */
+  // EN: Cancel the active search.
   cancel() {
     this.generation += 1;
     if (this.pending) {
