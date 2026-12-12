@@ -88,14 +88,3 @@ export function drawPiece(ctx, type, color, x, y, size, options = {}) {
 }
 
 /** 棋子底下的软阴影，让双色棋子在灰格上站得住。 */
-export function drawPieceShadow(ctx, x, y, size, alpha = 1) {
-  ctx.save();
-  ctx.globalAlpha *= alpha;
-  ctx.fillStyle = 'rgba(40, 34, 27, 0.16)';
-  ctx.translate(x + size * 0.5, y + size * 0.88);
-  ctx.scale(1, 0.28);
-  ctx.beginPath();
-  ctx.arc(0, 0, size * 0.25, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}

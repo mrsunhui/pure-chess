@@ -31,7 +31,7 @@ Canvas 渲染、触摸坐标、新对局重置、悔棋、AI 落子、升变四�
 { "moves": ["b8=Q+", "Ke7"], "fen": "1Q6/4k3/8/8/8/8/8/4K3 w - - 1 2" }
 ```
 
-![微信模拟器升变面板](wechat-promotion-panel.jpg)
+![微信模拟器升变面板](design-preview/final-ivory-promotion.png)
 
 ## M3 收尾：Worker 分包
 

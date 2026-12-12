@@ -27,7 +27,7 @@
 4. 将死终局胶囊
 5. 微信小屏（320 宽）适配
 
-现有素材：`docs/preview.png`、`docs/promotion-panel.png`、`docs/wechat-promotion-panel.jpg`；品牌图标见 `assets/brand/`。截图需按 0.50 之后的坐标外置/操作条版本重拍。
+现有素材：`docs/design-preview/final-ivory-selected.png`、`final-ivory-promotion.png`、`final-ivory-small.png`；品牌图标见 `assets/brand/`。
 
 ## 开源许可
 

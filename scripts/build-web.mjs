@@ -38,10 +38,7 @@ if (existsSync(resolve(ROOT, 'assets/fonts'))) {
   await cp(resolve(ROOT, 'assets/fonts'), resolve(DIST, 'fonts'), { recursive: true });
 }
 if (existsSync(resolve(ROOT, 'assets/brand'))) {
-  await cp(resolve(ROOT, 'assets/brand'), resolve(DIST, 'brand'), {
-    recursive: true,
-    filter: (source) => !source.endsWith('knight-source.jpg'),
-  });
+  await cp(resolve(ROOT, 'assets/brand'), resolve(DIST, 'brand'), { recursive: true });
 }
 
 const js = await stat(resolve(DIST, 'app.js'));

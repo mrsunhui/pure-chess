@@ -6,9 +6,9 @@
 
 源码：https://github.com/mrsunhui/pure-chess
 
-当前是 **v0.52.0 可玩版**：规则、棋盘、交互、Stockfish AI（未安装引擎时自动退回本地陪练）、隐藏水平档位、自动存档，以及 Web / 微信小游戏双端壳。
+当前是 **v0.53.0 可玩版**：规则、棋盘、交互、Stockfish AI（未安装引擎时自动退回本地陪练）、隐藏水平档位、自动存档，以及 Web / 微信小游戏双端壳。
 
-![预览](docs/preview.png)
+![预览](docs/design-preview/final-ivory-selected.png)
 
 ## 现在能玩什么
 
@@ -71,7 +71,7 @@ npm run build:wechat
 
 升变面板预览：
 
-![升变四子面板](docs/promotion-panel.png)
+![升变四子面板](docs/design-preview/final-ivory-promotion.png)
 
 ## 目录
 
