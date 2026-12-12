@@ -154,3 +154,8 @@
 ## 操作栏材质对比
 
 `compare-bar-material.png`：不透明卡片 / 透明描边卡 / 半透明+纸纹。三者都带线性图标与新对局降权；点击区域和 300×44 尺寸不变。
+
+
+## 图标集对比
+
+`icons-sets.png`：Lucide / Heroicons / Tabler 的 plus + undo 图标，16px。Lucide 的 undo-2 最清楚；Heroicons 1.5px 在 16px 下偏细。
