@@ -544,7 +544,7 @@ export class App {
       });
   }
 
-  _scheduleReview(placement, levelAtEnd) {
+  _scheduleReview(placement, levelAtEnd, levelBeforeGame) {
     if (typeof this.engine.analyzePosition !== 'function') return;
     const candidates = this.reviewMoves.filter((move) => move.ply > 6);
     if (candidates.length < 3) return;
@@ -555,11 +555,11 @@ export class App {
     });
     const token = ++this.reviewToken;
     setTimeout(() => {
-      if (token === this.reviewToken) this._reviewGame(token, sampled, placement, levelAtEnd);
+      if (token === this.reviewToken) this._reviewGame(token, sampled, placement, levelAtEnd, levelBeforeGame);
     }, 700);
   }
 
-  async _reviewGame(token, moves, placement, levelAtEnd) {
+  async _reviewGame(token, moves, placement, levelAtEnd, levelBeforeGame) {
     const cplSamples = [];
     const winLosses = [];
     for (const move of moves) {
@@ -580,11 +580,18 @@ export class App {
       ? winLosses.reduce((sum, value) => sum + value, 0) / winLosses.length
       : null;
     this.lastReview = { acpl: Math.round(acpl), winLoss };
-    const next = updateLevel(this.level, {
+    // 即时胜负更新和复盘修正合起来不能突破单局上限。
+    const cap = placement ? 0.6 : 0.35;
+    const used = Math.abs(levelAtEnd - levelBeforeGame);
+    const remaining = Math.max(0, cap - used);
+    if (remaining <= 0) return;
+    const candidate = updateLevel(this.level, {
       acpl,
       outcome: 'draw',
       placement,
     });
+    const delta = candidate - this.level;
+    const next = clampLevel(this.level + Math.max(-remaining, Math.min(remaining, delta)));
     if (next !== this.level) {
       this.level = next;
       this.platform.storage?.set(LEVEL_KEY, next);
@@ -596,7 +603,7 @@ export class App {
     if (!this.match.isOver || this.gameFinalized) return;
     this.gameFinalized = true;
     const placement = this.placementGames < PLACEMENT_GAMES;
-    const levelAtEnd = this.level;
+    const levelBeforeGame = this.level;
     const next = updateLevel(this.level, {
       acpl: null,
       outcome: outcomeFromResult(this.match.result),
@@ -611,7 +618,7 @@ export class App {
       this.platform.storage?.set(LEVEL_KEY, next);
       this.engine.setLevel?.(next);
     }
-    this._scheduleReview(placement, levelAtEnd);
+    this._scheduleReview(placement, this.level, levelBeforeGame);
   }
 
   _persist() {
