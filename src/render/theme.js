@@ -17,6 +17,8 @@ export const THEME = {
   boardShadow: 'rgba(40, 34, 27, 0.20)',
 
   lastMove: 'rgba(207, 171, 96, 0.24)',
+  selection: '#B08A4A',
+  selectionGlow: 'rgba(176, 138, 74, 0.14)',
   legalDotOuter: 'rgba(247, 242, 232, 0.92)',
   legalDotInner: 'rgba(42, 39, 35, 0.72)',
   captureRingOuter: 'rgba(247, 242, 232, 0.92)',

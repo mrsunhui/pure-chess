@@ -259,10 +259,9 @@ function drawSelection(ctx, layout, selected, color) {
   if (!selected) return;
   const rect = squareRect(layout, selected);
   if (!rect) return;
-  const palette = paletteFor(color);
-  ctx.fillStyle = palette.glow;
+  ctx.fillStyle = THEME.selectionGlow;
   ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
-  ctx.strokeStyle = palette.main;
+  ctx.strokeStyle = THEME.selection;
   ctx.lineWidth = 2.4;
   ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5);
 }
