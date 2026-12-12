@@ -3,8 +3,8 @@
  * 所有颜色集中在这里，方便整体调色；不要在绘制代码里写死颜色。
  */
 export const THEME = {
-  bgTop: '#F6F2EA',
-  bgBottom: '#ECE6DB',
+  bgTop: '#DDD5C7',
+  bgBottom: '#D8D0C1',
   paper: '#F8F3E9',
   ink: '#2A2723',
   inkSoft: 'rgba(42, 39, 35, 0.56)',

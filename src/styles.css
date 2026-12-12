@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --paper: #f1ece2;
+  --paper: #ddd5c7;
 }
 
 * {
@@ -14,7 +14,7 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #d8d1c4;
+  background: #cfc7b9;
 }
 
 body {

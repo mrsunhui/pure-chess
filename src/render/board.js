@@ -635,7 +635,7 @@ function drawBar(ctx, layout, view) {
     ? { new: newRect, undo: undoRect }
     : { new: newRect, resign: layout.resign, undo: undoRect };
 
-  ctx.fillStyle = 'rgba(248, 243, 233, 0.72)';
+  ctx.fillStyle = 'rgba(242, 236, 226, 0.68)';
   ctx.fillRect(x, y, w, h);
   drawBarGrain(ctx, x, y, w, h);
 
