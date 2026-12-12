@@ -26,6 +26,12 @@
     worker.postMessage(message);
   };
 
+  // stockfish.js 顶层会直接写 onmessage。iOS JavaScriptCore 在未声明该标识符
+  // 时会抛 “Can't find variable: onmessage”，所以必须在 require 前把全局属性
+  // 建好；随后 stockfish 会覆盖成它自己的消息处理器。
+  if (typeof g.onmessage === 'undefined') g.onmessage = function () {};
+  if (typeof g.onerror === 'undefined') g.onerror = function () {};
+
   require('./stockfish.js');
 
   var engineOnMessage = g.onmessage;
