@@ -1,4 +1,14 @@
 /**
+ * BILINGUAL FILE HEADER / 中英双语文件头
+ * File / 文件: wechat/workers/index.js
+ * ZH: Stockfish Worker 包装：加载 wasm/asm.js 并转发消息。
+ * EN: Stockfish worker wrapper: load the engine and forward messages.
+ * Inputs / 输入: wx worker APIs, stockfish.js.
+ * Outputs / 输出: UCI worker messages.
+ * Reuse / 复用: Low: WeChat worker-specific.
+ */
+
+/**
  * 微信小游戏 Worker 适配层。
  *
  * 微信 Worker：
