@@ -11,8 +11,8 @@ export const THEME = {
   inkFaint: 'rgba(42, 39, 35, 0.28)',
   hairline: 'rgba(42, 39, 35, 0.12)',
 
-  boardLight: '#E3DCCF',
-  boardDark: '#837D71',
+  boardLight: '#ECE6D8',
+  boardDark: '#71777A',
   boardEdge: 'rgba(42, 39, 35, 0.18)',
   boardShadow: 'rgba(40, 34, 27, 0.20)',
 
