@@ -35,14 +35,21 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(cplFromScores(20, -100), 0);
   assert.equal(cplFromScores(null, 100), null);
 
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw' }), 4.9);
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'win' }), 5.1);
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss' }), 4.8);
+  // 胜负是主信号：没有 CPL 也要更新。
   assert.equal(updateLevel(4, { acpl: null, outcome: 'win' }), 4.2);
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw', placement: true }), 5.5);
-  assert.equal(updateLevel(4, { acpl: 100, outcome: 'win', placement: true }), 5.7);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'loss' }), 3.8);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'draw' }), 4.0);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'win', placement: true }), 4.4);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'loss', placement: true }), 3.6);
+
+  // CPL 只做有限修正，不压过胜负。
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw' }), 4.2);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'win' }), 4.4);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss' }), 4.0);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw', placement: true }), 4.3);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'win', placement: true }), 4.6);
   assert.ok(updateLevel(4, { acpl: 20, outcome: 'draw', placement: true })
-    > updateLevel(4, { acpl: 20, outcome: 'draw' }));
+    > updateLevel(4, { acpl: 200, outcome: 'draw', placement: true }));
 });
 
 test('对手强度修正把 CPL 折算回 level 4 基准', () => {

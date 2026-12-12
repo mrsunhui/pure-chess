@@ -12,7 +12,7 @@
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 10;
 export const INITIAL_LEVEL = 4;
-export const PLACEMENT_GAMES = 1;
+export const PLACEMENT_GAMES = 3;
 export const CPL_REFERENCE_LEVEL = 4;
 export const MIN_CPL_SAMPLES = 3;
 
@@ -56,20 +56,32 @@ export function skillForLevel(level) {
 }
 
 /**
- * 一局结束后的平滑更新。acpl 可为 null（没有可靠分析，只看胜负）。
- * 更新幅度刻意小：一局不能说明太多。
+ * 自适应对手的结果优先更新。
+ *
+ * 胜负是主信号：快棋没有可靠 CPL 时也必须能快速响应。
+ * CPL 只做有上限的修正，不能再单独把档位撑住。
+ * 前 3 局是 placement：步长更大，但仍设单局上限。
  */
 export function updateLevel(level, { acpl = null, outcome = 'draw', placement = false } = {}) {
   const current = clampLevel(level);
-  const observed = acplToLevel(acpl);
-  const weight = placement ? 0.75 : 0.45;
-  const nudge = placement ? 0.2 : 0.15;
-  let next = observed == null
-    ? current
-    : current * (1 - weight) + observed * weight;
-  if (outcome === 'win') next += nudge;
-  else if (outcome === 'loss') next -= nudge;
-  return clampLevel(next);
+  const base = placement ? 0.4 : 0.2;
+  let delta = 0;
+  if (outcome === 'win') delta += base;
+  else if (outcome === 'loss') delta -= base;
+
+  if (Number.isFinite(acpl)) {
+    const observed = acplToLevel(acpl);
+    if (observed != null) {
+      const factor = placement ? 0.15 : 0.08;
+      const limit = placement ? 0.3 : 0.15;
+      const correction = (observed - current) * factor;
+      delta += Math.max(-limit, Math.min(limit, correction));
+    }
+  }
+
+  const cap = placement ? 0.6 : 0.35;
+  delta = Math.max(-cap, Math.min(cap, delta));
+  return clampLevel(current + delta);
 }
 
 /** 把终局描述转成 win/loss/draw（从用户视角）。 */
