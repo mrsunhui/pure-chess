@@ -27,11 +27,11 @@ Stockfish 未修改；`wechat/workers/index.js` 是独立桥接层，不修改�
 
 ## 2. 必须随分发提供
 
-- [ ] GPLv3 完整文本：`LICENSES/GPL-3.0.txt`（构建时复制到 `wechat/legal/GPL-3.0.txt`）
-- [ ] 本项目完整对应源码：用 `npm run source:package` 生成源码归档，和游戏一起发布/提供下载
-- [ ] Worker 桥接层源码：`wechat/workers/index.js`
-- [ ] Stockfish 对应源码：上面的 `sf_10` 归档，或你实际使用的版本
-- [ ] 构建脚本与说明：`scripts/fetch-engine.mjs`、`scripts/build-wechat.mjs`
+- [x] GPLv3 完整文本：`LICENSES/GPL-3.0.txt`（构建时复制到 `wechat/legal/GPL-3.0.txt`）
+- [x] 本项目完整对应源码：https://github.com/mrsunhui/pure-chess
+- [x] Worker 桥接层源码：https://github.com/mrsunhui/pure-chess/blob/main/wechat/workers/index.js
+- [x] Stockfish 对应源码：上面的 `sf_10` 归档，或你实际使用的版本
+- [x] 构建脚本与说明：`scripts/fetch-engine.mjs`、`scripts/build-wechat.mjs`
 - [ ] MIT / CC BY-SA 声明：`LICENSE`、`NOTICE`
 
 ## 3. 源码怎么给
@@ -42,7 +42,9 @@ Stockfish 未修改；`wechat/workers/index.js` 是独立桥接层，不修改�
 2. **同一下载位置的源码归档**：`npm run source:package` 生成 `release/pure-chess-source-v*.tar.gz`，放到发布页可访问的地址；
 3. **书面要约**：如果商店不允许外链，提供可联系的书面要约，承诺提供对应源码，并按 GPLv3 要求保留。
 
-> 当前仓库没有公开 remote；发布前必须填一个可公开访问的源码 URL，或把 `npm run source:package` 的归档放到发布页可下载的位置。
+> 公开源码仓库：https://github.com/mrsunhui/pure-chess
+>
+> 对应源码为 `main` 分支；带引擎的发布物必须在这个仓库可访问的前提下分发。只声明“使用了 Stockfish”不算合规。
 
 微信详情页能放什么链接、能不能放外链，以微信当前规则为准；不能放时用书面要约，不要假设“游戏内没有关于页”就可以不提供源码。
 
