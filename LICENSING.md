@@ -9,6 +9,7 @@
 - Noto Serif SC 字体：SIL OFL 1.1，见 `assets/fonts/OFL.txt`。
 - chess.js：MIT，见 `NOTICE`。
 - Lucide 图标：ISC（部分源自 Feather，MIT），见 `NOTICE` 与 `LICENSES/ISC-Lucide.txt`。
+- Font Awesome `chess-knight` 品牌图标：CC BY 4.0，见 `NOTICE` 与 `LICENSES/CC-BY-4.0.txt`。
 
 ## 带 Stockfish 的构建
 

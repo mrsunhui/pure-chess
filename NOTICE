@@ -14,7 +14,7 @@
 - 作者：Google / Noto 项目
 - 来源：https://fonts.google.com/noto/specimen/Noto+Serif+SC
 - 许可：SIL Open Font License 1.1，全文见 `assets/fonts/OFL.txt`
-- 使用方式：只把用到的字符子集化到 `assets/fonts/terminal-title.ttf`（Black，约 4.6 KB）和 `assets/fonts/action-label.ttf`（Medium，约 5.5 KB）。
+- 使用方式：只把用到的字符子集化到 `assets/fonts/terminal-title.ttf`（Black，约 4.6 KB）、`assets/fonts/action-label.ttf`（Medium，约 5.5 KB）和 `assets/fonts/brand-title.ttf`（Black，约 3 KB，仅品牌字标）。
 
 ## chess.js
 
@@ -39,3 +39,12 @@
 - 许可：ISC；其中部分源自 Feather 的图标为 MIT
 - 完整文本：`LICENSES/ISC-Lucide.txt`
 - 使用方式：24×24 SVG path 数据内联到 `src/render/board.js`，运行时用 Canvas 描边，线宽按 16px 光学调整。
+
+
+## Font Awesome Free（品牌图标）
+
+- 来源：https://fontawesome.com
+- 使用图标：`chess-knight`（solid）
+- 许可：CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+- 完整文本：`LICENSES/CC-BY-4.0.txt`
+- 使用方式：仅用于 `assets/brand/icon.svg` 的灰格底马头图标；应用内棋子仍是 Cburnett SVG path。

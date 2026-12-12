@@ -2,7 +2,7 @@
 
 ## 名称
 
-纯粹下棋
+灰格国象
 
 ## 一句话
 
@@ -27,12 +27,13 @@
 4. 将死终局胶囊
 5. 微信小屏（320 宽）适配
 
-现有素材：`docs/preview.png`、`docs/promotion-panel.png`、`docs/wechat-promotion-panel.jpg`。
+现有素材：`docs/preview.png`、`docs/promotion-panel.png`、`docs/wechat-promotion-panel.jpg`；品牌图标见 `assets/brand/`。截图需按 0.50 之后的坐标外置/操作条版本重拍。
 
 ## 开源许可
 
 - Stockfish（GPLv3）：https://github.com/official-stockfish/Stockfish/tree/sf_10
-- 本项目源码：发布页源码归档/仓库（发布前填写公开 URL）
+- 本项目源码：https://github.com/mrsunhui/pure-chess
+- 国内镜像：https://gitee.com/sunhui0546/pure-chess
 - chess.js（MIT）：https://github.com/jhlywa/chess.js
 - 棋子图形：Colin M. L. Burnett / Wikimedia Commons，CC BY-SA 3.0
 

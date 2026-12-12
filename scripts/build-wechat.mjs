@@ -21,6 +21,7 @@ await cp(resolve(ROOT, 'LICENSING.md'), resolve(legalDir, 'LICENSING.txt'));
 await cp(resolve(ROOT, 'GPL_COMPLIANCE.md'), resolve(legalDir, 'GPL_COMPLIANCE.txt'));
 await cp(resolve(ROOT, 'LICENSES/GPL-3.0.txt'), resolve(legalDir, 'GPL-3.0.txt'));
 await cp(resolve(ROOT, 'LICENSES/ISC-Lucide.txt'), resolve(legalDir, 'ISC-Lucide.txt'));
+await cp(resolve(ROOT, 'LICENSES/CC-BY-4.0.txt'), resolve(legalDir, 'CC-BY-4.0.txt'));
 await cp(resolve(ROOT, 'assets/fonts/OFL.txt'), resolve(legalDir, 'OFL-NotoSerifSC.txt'));
 
 await cp(resolve(ROOT, 'assets/audio/click.wav'), resolve(ROOT, 'wechat/audio/click.wav'));

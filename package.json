@@ -1,9 +1,9 @@
 {
   "name": "pure-chess",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "private": true,
   "type": "module",
-  "description": "纯粹下棋 · 微信小游戏与 Web 原型",
+  "description": "灰格国象 · 微信小游戏与 Web 原型",
   "author": "sunhui",
   "license": "MIT",
   "engines": {
