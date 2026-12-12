@@ -173,3 +173,22 @@ test('新局会取消认输确认，不留下误触状态', () => {
   assert.equal(app.confirmResign, false);
   assert.equal(app.match.isOver, false);
 });
+
+
+test('新局是本局作废：不改变 level、placement 或复盘状态', () => {
+  const app = makeApp(LOSS_FEN);
+  app.level = 5.2;
+  app.placementGames = 2;
+  app.confirmResign = true;
+  app.lastReview = { acpl: 100, winLoss: 0.1 };
+  app.reviewMoves = [{ fenBefore: 'a', fenAfter: 'b', ply: 8 }];
+  const reviewToken = app.reviewToken;
+  app._newGame();
+  assert.equal(app.level, 5.2);
+  assert.equal(app.placementGames, 2);
+  assert.equal(app.confirmResign, false);
+  assert.equal(app.lastReview, null);
+  assert.deepEqual(app.reviewMoves, []);
+  assert.notEqual(app.reviewToken, reviewToken);
+  assert.equal(app.match.isOver, false);
+});

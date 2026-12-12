@@ -531,6 +531,7 @@ export class App {
   }
 
   _newGame() {
+    // 新局是“本局作废”，不是认输：不结算胜负、level、placement 或复盘。
     this._reset();
   }
 
@@ -549,7 +550,7 @@ export class App {
     this.drag = null;
     this.pressedControl = null;
     this.reviewMoves = [];
-    this.reviewToken = 0;
+    this.reviewToken += 1;
     this.lastReview = null;
     this.gameFinalized = false;
     this.match.reset();

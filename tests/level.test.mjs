@@ -113,5 +113,6 @@ test('档位参数与终局描述', () => {
   }
   assert.equal(outcomeFromResult({ kind: 'checkmate', subtitle: '你获胜了' }), 'win');
   assert.equal(outcomeFromResult({ kind: 'checkmate', subtitle: '你输了' }), 'loss');
+  assert.equal(outcomeFromResult({ kind: 'resign', subtitle: '你认输了' }), 'loss');
   assert.equal(outcomeFromResult({ kind: 'stalemate', subtitle: '逼和' }), 'draw');
 });
