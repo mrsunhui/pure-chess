@@ -64,7 +64,7 @@ export function skillForLevel(level) {
  */
 export function updateLevel(level, { acpl = null, outcome = 'draw', placement = false } = {}) {
   const current = clampLevel(level);
-  const base = placement ? 0.4 : 0.2;
+  const base = placement ? 0.3 : 0.2;
   let delta = 0;
   if (outcome === 'win') delta += base;
   else if (outcome === 'loss') delta -= base;

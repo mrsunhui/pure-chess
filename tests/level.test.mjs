@@ -41,8 +41,8 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(updateLevel(4, { acpl: null, outcome: 'win' }), 4.2);
   assert.equal(updateLevel(4, { acpl: null, outcome: 'loss' }), 3.8);
   assert.equal(updateLevel(4, { acpl: null, outcome: 'draw' }), 4.0);
-  assert.equal(updateLevel(4, { acpl: null, outcome: 'win', placement: true }), 4.4);
-  assert.equal(updateLevel(4, { acpl: null, outcome: 'loss', placement: true }), 3.6);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'win', placement: true }), 4.3);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'loss', placement: true }), 3.7);
 
   // CPL 只做有限修正，不压过胜负。
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw' }), 4.2);
@@ -50,6 +50,7 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss' }), 4.0);
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw', placement: true }), 4.3);
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'win', placement: true }), 4.6);
+  assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss', placement: true }), 4.0);
   assert.ok(updateLevel(4, { acpl: 20, outcome: 'draw', placement: true })
     > updateLevel(4, { acpl: 200, outcome: 'draw', placement: true }));
 });
