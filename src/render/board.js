@@ -9,7 +9,7 @@ const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 const paletteFor = (color) => (color === 'w' ? THEME.player : THEME.ai);
 
 export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
-  const margin = width >= 600 ? 24 : 7;
+  const margin = width >= 600 ? 24 : 15;
   const actionHeight = 44;
   const actionGap = 30;
   const groupExtra = actionHeight + actionGap;
@@ -297,23 +297,19 @@ function drawLegalMoves(ctx, layout, legal) {
 }
 
 function drawCoordinates(ctx, layout) {
-  const { x, y, square } = layout.board;
+  const { x, y, size, square } = layout.board;
   font(ctx, 500, 10, FONT.sans);
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'bottom';
+  ctx.fillStyle = 'rgba(42, 39, 35, 0.55)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
   for (let file = 0; file < 8; file += 1) {
-    const light = (file + 1) % 2 === 0;
-    ctx.fillStyle = light ? 'rgba(42, 39, 35, 0.52)' : 'rgba(247, 242, 232, 0.66)';
-    ctx.fillText(FILES[file], x + (file + 1) * square - 4, y + 8 * square - 3);
+    ctx.fillText(FILES[file], x + (file + 0.5) * square, y + size + 15);
   }
 
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
   for (let row = 0; row < 8; row += 1) {
     const rank = 8 - row;
-    const light = rank % 2 === 0;
-    ctx.fillStyle = light ? 'rgba(42, 39, 35, 0.52)' : 'rgba(247, 242, 232, 0.66)';
-    ctx.fillText(String(rank), x + 4, y + row * square + 3);
+    ctx.fillText(String(rank), x - 9, y + (row + 0.5) * square);
   }
 }
 
