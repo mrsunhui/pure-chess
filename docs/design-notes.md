@@ -89,7 +89,7 @@ M3 接 Stockfish asm.js 单线程（`stockfish.js@10.0.2`），失败时退回�
 
 `src/core/uci-engine.js` 是最终形态的接口：注入 Worker，`init()` 后 `chooseMove(fen)` / `search(fen)`；支持 `UCI_LimitStrength`、`UCI_Elo`、`Skill Level`、`MultiPV` 等 `setoption`。UI 不需要知道背后是哪个引擎。
 
-M4 第一版：隐藏 1–10 档 → Skill Level + 人类失误层；用户回合后台用固定 depth 8 分析取 `beforeUser`，AI 搜索也用 depth 8 取 `afterAi`，`CPL = max(0, beforeUser + afterAi)`；跳过开局前 6 个半回合，样本 ≥ 6 时截尾 10%，局间 0.55/0.45 更新。虚拟玩家压力测试见 `docs/m4-calibration.md`，参数仍未用真人校准。
+M4 第一版：隐藏 1–10 档 → Skill Level + 人类失误层；用户回合后台用固定 depth 8 分析取 `beforeUser`，AI 搜索也用 depth 8 取 `afterAi`，`CPL = max(0, beforeUser + afterAi)`；跳过开局前 6 个半回合，样本 ≥ 6 时截尾 10%，局间 0.55/0.45 更新；首个可靠局（≥3 个 CPL 样本）才快速定位，无可靠样本只按胜负轻推。虚拟玩家压力测试见 `docs/m4-calibration.md`，参数仍未用真人校准。
 
 ### 待验证的假设
 

@@ -6,6 +6,7 @@ import {
   PLACEMENT_GAMES,
   adjustCplForOpponent,
   averageCpl,
+  reliableAverageCpl,
   clampLevel,
   cplFromScores,
   outcomeFromResult,
@@ -531,8 +532,8 @@ export class App {
   _finalizeGame() {
     if (!this.match.isOver || this.gameFinalized) return;
     this.gameFinalized = true;
-    const placement = this.placementGames < PLACEMENT_GAMES;
-    const acpl = averageCpl(this.cplSamples);
+    const acpl = reliableAverageCpl(this.cplSamples);
+    const placement = acpl != null && this.placementGames < PLACEMENT_GAMES;
     const next = updateLevel(this.level, {
       acpl,
       outcome: outcomeFromResult(this.match.result),

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   acplToLevel,
   averageCpl,
+  reliableAverageCpl,
   clampLevel,
   cplFromScores,
   outcomeFromResult,
@@ -24,6 +25,8 @@ test('level 边界与粗映射', () => {
   assert.equal(averageCpl([]), null);
   assert.equal(averageCpl([100, 100, 100]), 100);
   assert.ok(averageCpl([0, 0, 0, 0, 1000]) < 1000);
+  assert.equal(reliableAverageCpl([100, 100]), null);
+  assert.equal(reliableAverageCpl([100, 100, 100]), 100);
 });
 
 test('CPL 合并与胜负平滑', () => {

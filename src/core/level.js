@@ -14,6 +14,7 @@ export const MAX_LEVEL = 10;
 export const INITIAL_LEVEL = 4;
 export const PLACEMENT_GAMES = 1;
 export const CPL_REFERENCE_LEVEL = 4;
+export const MIN_CPL_SAMPLES = 3;
 
 export function clampLevel(value) {
   const n = Number(value);
@@ -98,6 +99,14 @@ export function averageCpl(samples) {
   const trim = sorted.length >= 6 ? Math.floor(sorted.length * 0.1) : 0;
   const kept = sorted.slice(trim, sorted.length - trim);
   return kept.reduce((a, b) => a + b, 0) / kept.length;
+}
+
+/** 样本太少时不要把噪声当成档位信号。 */
+export function reliableAverageCpl(samples, min = MIN_CPL_SAMPLES) {
+  if (!Array.isArray(samples)) return null;
+  const count = samples.filter(Number.isFinite).length;
+  if (count < Math.max(1, min)) return null;
+  return averageCpl(samples);
 }
 
 /** 给 HumanEngine 用的档位参数。 */
