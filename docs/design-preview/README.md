@@ -50,3 +50,11 @@ B 版纸条边：左右两端自然毛边，上下直边；认输图标与另外
 ## 0.66.4 选中态
 
 选中框改为暖赭金 `#B08A4A`，红色保留给将军/危险。
+
+
+## 0.66.5 显示修复
+
+- `final-ivory-capture.png`：四角括号吃子提示；
+- `final-ivory-terminal.png`：将军固定红色；
+- `final-ivory-promotion.png`：升变改为暖金；
+- `final-ivory-selected.png`：选中/旗标/禁用态最终效果。

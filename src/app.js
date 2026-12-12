@@ -43,6 +43,7 @@ export class App {
     this.thinking = false;
     this.captureFlash = null;
     this.terminalAt = null;
+    this.terminalDismissed = false;
     this.promotionAt = null;
     this.aiToken = 0;
     this.pendingPromotion = null;
@@ -164,6 +165,7 @@ export class App {
       thinking: this.thinking,
       terminal,
       terminalAt: this.terminalAt,
+      terminalDismissed: this.terminalDismissed,
       promotionAt: this.promotionAt,
       checkSquare: this.match.checkSquare,
       anim: this.anim,
@@ -396,7 +398,11 @@ export class App {
     if (hit.type !== 'square') return;
 
     if (this.error) return this._reset();
-    if (this.match.isOver) return this._reset();
+    if (this.match.isOver) {
+      this.terminalDismissed = true;
+      this.dirty = true;
+      return;
+    }
     if (this.anim) return;
     if (this.thinking || this.match.isAiTurn) return;
 
@@ -517,6 +523,7 @@ export class App {
     this.anim = null;
     this.captureFlash = null;
     this.terminalAt = null;
+    this.terminalDismissed = false;
     this.promotionAt = null;
     this.error = null;
     this.engine.cancel?.();
@@ -540,6 +547,7 @@ export class App {
 
   _reset() {
     this._cancelResignConfirm();
+    this.terminalDismissed = false;
     this.aiToken += 1;
     this.thinking = false;
     this.anim = null;
@@ -670,6 +678,7 @@ export class App {
   _finalizeGame() {
     if (!this.match.isOver || this.gameFinalized) return;
     this.gameFinalized = true;
+    this.terminalDismissed = false;
     const placement = this.placementGames < PLACEMENT_GAMES;
     const provisional = !placement && this.gamesPlayed < PROVISIONAL_GAMES;
     const levelBeforeGame = this.level;
@@ -739,6 +748,7 @@ export class App {
       ? data.reviewMoves.filter((m) => m && typeof m.fenBefore === 'string' && typeof m.fenAfter === 'string').slice(-160)
       : [];
     this.gameFinalized = this.match.isOver;
+    this.terminalDismissed = false;
     if (this.match.isAiTurn) {
       this.thinking = true;
       this._runAi();

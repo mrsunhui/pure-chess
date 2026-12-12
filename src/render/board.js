@@ -6,8 +6,9 @@ const FILES = 'abcdefgh';
 const LUCIDE_PLUS = ['M5 12h14', 'M12 5v14'].map((d) => parsePath(d));
 const LUCIDE_FLAG = [
   // 简化的旗杆 + 直边旗面，和 plus / undo 一样是同一套线性风格。
-  'M5 21V4',
-  'M5 4h14l-3 4 3 4H5',
+  'M4 21h4',
+  'M6 21V4',
+  'M6 5c3-2 5 2 8 0 1.7-1.1 3.2-.9 5 0v8c-1.8-.9-3.3-1.1-5 0-3 2-5-2-8 0z',
 ].map((d) => parsePath(d));
 const LUCIDE_UNDO = [
   'M9 14 4 9l5-5',
@@ -270,19 +271,48 @@ function drawCheck(ctx, layout, checkSquare, turn) {
   if (!checkSquare) return;
   const rect = squareRect(layout, checkSquare);
   if (!rect) return;
-  // 被将军的是当前行棋方。
-  const palette = paletteFor(turn);
-  ctx.fillStyle = palette.glow;
+  // 将军是危险语义，固定用红色，不随行棋方变化。
+  ctx.fillStyle = THEME.checkGlow;
   ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
-  ctx.strokeStyle = palette.main;
   ctx.globalAlpha = 0.82;
   ctx.lineWidth = 4.6;
   ctx.strokeStyle = 'rgba(248, 243, 233, 0.85)';
   ctx.strokeRect(rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4);
   ctx.lineWidth = 2;
-  ctx.strokeStyle = palette.main;
+  ctx.strokeStyle = THEME.check;
   ctx.strokeRect(rect.x + 2, rect.y + 2, rect.size - 4, rect.size - 4);
   ctx.globalAlpha = 1;
+}
+
+function drawCaptureBrackets(ctx, rect) {
+  const inset = 3;
+  const arm = rect.size * 0.14;
+  const left = rect.x + inset;
+  const right = rect.x + rect.size - inset;
+  const top = rect.y + inset;
+  const bottom = rect.y + rect.size - inset;
+  const paths = [
+    [left, top + arm, left, top, left + arm, top],
+    [right - arm, top, right, top, right, top + arm],
+    [left, bottom - arm, left, bottom, left + arm, bottom],
+    [right - arm, bottom, right, bottom, right, bottom - arm],
+  ];
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const path of paths) {
+    ctx.beginPath();
+    ctx.moveTo(path[0], path[1]);
+    ctx.lineTo(path[2], path[3]);
+    ctx.lineTo(path[4], path[5]);
+    ctx.strokeStyle = 'rgba(248, 243, 233, 0.92)';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(42, 39, 35, 0.80)';
+    ctx.lineWidth = 1.45;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawLegalMoves(ctx, layout, legal) {
@@ -298,14 +328,7 @@ function drawLegalMoves(ctx, layout, legal) {
     const capture = Boolean(move.captured) || move.flags.includes('e');
     ctx.beginPath();
     if (capture) {
-      ctx.strokeStyle = THEME.captureRingOuter;
-      ctx.lineWidth = 4.2;
-      ctx.arc(cx, cy, rect.size * 0.3, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = THEME.captureRingInner;
-      ctx.lineWidth = 2;
-      ctx.arc(cx, cy, rect.size * 0.3, 0, Math.PI * 2);
-      ctx.stroke();
+      drawCaptureBrackets(ctx, rect);
     } else {
       ctx.fillStyle = THEME.legalDotOuter;
       ctx.arc(cx, cy, rect.size * 0.115, 0, Math.PI * 2);
@@ -422,10 +445,9 @@ function drawPieces(ctx, layout, match, anim, now, drag) {
 function drawPromotionOrigin(ctx, layout, promotion) {
   const rect = squareRect(layout, promotion.from);
   if (!rect) return;
-  const palette = paletteFor(promotion.color);
-  ctx.fillStyle = palette.glow;
+  ctx.fillStyle = THEME.selectionGlow;
   ctx.fillRect(rect.x, rect.y, rect.size, rect.size);
-  ctx.strokeStyle = palette.main;
+  ctx.strokeStyle = THEME.selection;
   ctx.lineWidth = 2.4;
   ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.size - 5, rect.size - 5);
 }
@@ -436,7 +458,7 @@ function drawPromotionPanel(ctx, layout, promotion, now, appearedAt) {
   const age = appearedAt ? clamp((now - appearedAt) / 160, 0, 1) : 1;
   ctx.save();
   ctx.globalAlpha = age;
-  const palette = paletteFor(promotion.color);
+  const accent = THEME.selection;
 
   ctx.fillStyle = THEME.terminalCardTop;
   ctx.fillRect(panel.x, panel.y, panel.w, panel.h);
@@ -446,7 +468,7 @@ function drawPromotionPanel(ctx, layout, promotion, now, appearedAt) {
   ctx.strokeRect(panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1);
 
   const edgeY = panel.side === 'top' ? panel.y + panel.h - 2 : panel.y + 2;
-  ctx.fillStyle = palette.main;
+  ctx.fillStyle = accent;
   ctx.fillRect(panel.x + 8, edgeY, panel.w - 16, 2);
 
   // 指向升变格的小三角
@@ -457,7 +479,7 @@ function drawPromotionPanel(ctx, layout, promotion, now, appearedAt) {
   ctx.lineTo(panel.pointerX + 6, baseY);
   ctx.lineTo(panel.pointerX, tipY);
   ctx.closePath();
-  ctx.fillStyle = palette.main;
+  ctx.fillStyle = accent;
   ctx.fill();
 
   for (let i = 0; i < panel.types.length; i += 1) {
@@ -737,7 +759,7 @@ function drawBar(ctx, layout, view) {
     const startX = part.rect.x + (part.rect.w - groupWidth) / 2;
     const cy = y + h / 2;
     ctx.save();
-    if (part.disabled) ctx.globalAlpha = 0.40;
+    if (part.disabled) ctx.globalAlpha = 0.52;
     drawLucideIcon(ctx, part.ops, startX + 8, cy, part.color);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -783,7 +805,7 @@ export function render(ctx, view) {
   drawCoordinates(ctx, layout);
   drawPieces(ctx, layout, match, view.anim, now, view.drag);
   drawBar(ctx, layout, view);
-  if (view.terminal) drawTerminal(ctx, layout, view.terminal, now, view.terminalAt);
+  if (view.terminal && !view.terminalDismissed) drawTerminal(ctx, layout, view.terminal, now, view.terminalAt);
   else if (view.thinking) drawThinking(ctx, layout, now);
   drawCaptureFlash(ctx, layout, view.captureFlash, now);
   if (view.promotion) drawPromotionPanel(ctx, layout, view.promotion, now, view.promotionAt);

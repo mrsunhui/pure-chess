@@ -169,7 +169,15 @@ try {
   await page.mouse.click(l3.board.x + l3.board.size / 2, l3.board.y + l3.board.size / 2);
   await page.waitForTimeout(150);
   s = await state(page);
-  check(s.ply === 0 && !s.over, '终局点击棋盘重开');
+  const dismissed = await page.evaluate(() => window.__pureChess.terminalDismissed === true);
+  check(s.over && dismissed, '终局点击棋盘只关闭终局卡，不重开');
+  await page.mouse.click(
+    l3.terminalNewGame.x + l3.terminalNewGame.w / 2,
+    l3.terminalNewGame.y + l3.terminalNewGame.h / 2,
+  );
+  await page.waitForTimeout(150);
+  s = await state(page);
+  check(s.ply === 0 && !s.over, '终局点击「再来一局」重开');
 
   await tapSquare(page, 'e2');
   await tapSquare(page, 'e4');

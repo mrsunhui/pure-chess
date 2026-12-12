@@ -192,3 +192,12 @@ test('新局是本局作废：不改变 level、placement 或复盘状态', () =
   assert.notEqual(app.reviewToken, reviewToken);
   assert.equal(app.match.isOver, false);
 });
+
+
+test('终局点棋盘只关闭卡片，不重开', () => {
+  const app = makeApp(LOSS_FEN);
+  const { x, y, size } = app.layout.board;
+  app._onTap(x + size / 2, y + size / 2);
+  assert.equal(app.match.isOver, true);
+  assert.equal(app.terminalDismissed, true);
+});
