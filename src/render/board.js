@@ -5,8 +5,9 @@ import { parsePath, tracePath } from './svg-path.js';
 const FILES = 'abcdefgh';
 const LUCIDE_PLUS = ['M5 12h14', 'M12 5v14'].map((d) => parsePath(d));
 const LUCIDE_FLAG = [
-  'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z',
-  'M4 22v-7',
+  // 简化的旗杆 + 直边旗面，和 plus / undo 一样是同一套线性风格。
+  'M5 21V4',
+  'M5 4h14l-3 4 3 4H5',
 ].map((d) => parsePath(d));
 const LUCIDE_UNDO = [
   'M9 14 4 9l5-5',
@@ -619,6 +620,35 @@ function drawBarGrain(ctx, x, y, w, h) {
   ctx.restore();
 }
 
+function barEdgePoints(seed, h, amp, count) {
+  let state = seed >>> 0;
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const out = [];
+  let smooth = (rand() * 2 - 1) * amp;
+  for (let i = 0; i <= count; i += 1) {
+    const target = (rand() * 2 - 1) * amp;
+    smooth = smooth * 0.58 + target * 0.42;
+    out.push({ t: i / count, off: smooth * Math.sin((i / count) * Math.PI) });
+  }
+  return out;
+}
+
+function barPaperPath(ctx, x, y, w, h) {
+  const left = barEdgePoints(x * 31 + y * 17 + w, h, 2.0, 14);
+  const right = barEdgePoints(x * 13 + y * 29 + w * 7 + 91, h, 2.0, 14);
+  ctx.beginPath();
+  ctx.moveTo(x + left[0].off, y);
+  ctx.lineTo(x + w + right[0].off, y);
+  for (let i = 1; i < right.length; i += 1) ctx.lineTo(x + w + right[i].off, y + right[i].t * h);
+  ctx.lineTo(x + w + right[right.length - 1].off, y + h);
+  ctx.lineTo(x + left[left.length - 1].off, y + h);
+  for (let i = left.length - 2; i >= 0; i -= 1) ctx.lineTo(x + left[i].off, y + left[i].t * h);
+  ctx.closePath();
+}
+
 function drawBar(ctx, layout, view) {
   const { bar } = layout;
   const x = bar.contentX;
@@ -635,27 +665,31 @@ function drawBar(ctx, layout, view) {
     ? { new: newRect, undo: undoRect }
     : { new: newRect, resign: layout.resign, undo: undoRect };
 
-  ctx.fillStyle = 'rgba(242, 236, 226, 0.68)';
-  ctx.fillRect(x, y, w, h);
+  ctx.save();
+  ctx.translate(0, 2);
+  barPaperPath(ctx, x, y, w, h);
+  ctx.fillStyle = 'rgba(42, 39, 35, 0.08)';
+  ctx.fill();
+  ctx.restore();
+
+  barPaperPath(ctx, x, y, w, h);
+  ctx.fillStyle = 'rgba(242, 236, 226, 0.74)';
+  ctx.fill();
+  ctx.save();
+  barPaperPath(ctx, x, y, w, h);
+  ctx.clip();
   drawBarGrain(ctx, x, y, w, h);
+  ctx.restore();
 
-  ctx.fillStyle = 'rgba(228, 220, 207, 0.72)';
-  ctx.fillRect(x + 2, y + h, w - 2, 2);
-  ctx.fillRect(x + w, y + 2, 2, h - 2);
-
+  barPaperPath(ctx, x, y, w, h);
   ctx.strokeStyle = THEME.terminalBorder;
   ctx.lineWidth = 1;
-  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-
-  ctx.strokeStyle = 'rgba(255, 252, 245, 0.62)';
-  ctx.beginPath();
-  ctx.moveTo(x + 1.5, y + 1.5);
-  ctx.lineTo(x + w - 1.5, y + 1.5);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(42, 39, 35, 0.08)';
+
+  ctx.strokeStyle = 'rgba(255, 252, 245, 0.45)';
   ctx.beginPath();
-  ctx.moveTo(x + 1.5, y + h - 1.5);
-  ctx.lineTo(x + w - 1.5, y + h - 1.5);
+  ctx.moveTo(x + 4, y + 1.5);
+  ctx.lineTo(x + w - 4, y + 1.5);
   ctx.stroke();
 
   if (view.pressedControl && controlRects[view.pressedControl]) {
@@ -697,10 +731,10 @@ function drawBar(ctx, layout, view) {
         { rect: undoRect, ops: LUCIDE_UNDO, text: '悔棋', disabled: !undoEnabled, color: THEME.ink },
       ];
 
+  font(ctx, 500, 16, FONT.action);
+  const maxTextWidth = Math.max(...parts.map((part) => ctx.measureText(part.text).width));
+  const groupWidth = 16 + 8 + maxTextWidth;
   for (const part of parts) {
-    font(ctx, 500, 16, FONT.action);
-    const textWidth = ctx.measureText(part.text).width;
-    const groupWidth = 16 + 8 + textWidth;
     const startX = part.rect.x + (part.rect.w - groupWidth) / 2;
     const cy = y + h / 2;
     ctx.save();
