@@ -47,6 +47,8 @@ export class App {
     this.pointer = null;
     this.drag = null;
     this.pressedControl = null;
+    this.confirmResign = false;
+    this.resignTimer = null;
     this.staticLayer = null;
     this.reviewMoves = [];
     this.reviewToken = 0;
@@ -166,6 +168,7 @@ export class App {
       promotion: this.pendingPromotion,
       drag: this.drag,
       pressedControl: this.pressedControl,
+      confirmResign: this.confirmResign,
       staticLayer: this.staticLayer,
     });
   }
@@ -173,18 +176,31 @@ export class App {
   _onInput(event) {
     if (!event) return;
     this.now = this.platform.now();
+    const terminal = this.match.isOver;
     if (event.type === 'down') {
       this.pointer = {
         startX: event.x,
         startY: event.y,
         candidate: null,
         control: null,
+        origin: 'none',
       };
-      const hit = hitTest(this.layout, event.x, event.y);
+      const hit = hitTest(this.layout, event.x, event.y, terminal);
+      if (hit.type === 'square') this.pointer.origin = 'board';
+      else if (hit.type === 'new' || hit.type === 'undo' || hit.type === 'resign') this.pointer.origin = 'control';
+      if (hit.type !== 'resign') this._cancelResignConfirm();
       if (hit.type === 'new') {
         this.pointer.control = 'new';
         this.pressedControl = 'new';
         this.dirty = true;
+        return;
+      }
+      if (hit.type === 'resign') {
+        this.pointer.control = 'resign';
+        if (!terminal && this.match.plyCount > 0) {
+          this.pressedControl = 'resign';
+          this.dirty = true;
+        }
         return;
       }
       if (hit.type === 'undo') {
@@ -196,7 +212,7 @@ export class App {
         return;
       }
       this.pressedControl = null;
-      if (this.error || this.match.isOver || this.anim || this.thinking || this.pendingPromotion) return;
+      if (this.error || terminal || this.anim || this.thinking || this.pendingPromotion) return;
       if (!this.match.isPlayerTurn) return;
       if (hit.type !== 'square') return;
       const piece = this.match.pieceAt(hit.square);
@@ -207,14 +223,13 @@ export class App {
     if (event.type === 'move') {
       if (!this.pointer) return;
       if (this.pressedControl) {
-        const target = this.pressedControl === 'new' ? this.layout.newGame : this.layout.undo;
-        if (!pointInRect(target, event.x, event.y)) {
+        const target = this._controlRect(this.pressedControl);
+        if (!target || !pointInRect(target, event.x, event.y)) {
           this.pressedControl = null;
           this.dirty = true;
         }
         return;
       }
-      // 起手在操作条上的手势，移出后也不应该变成棋盘手势。
       if (this.pointer.control) return;
       const distance = Math.hypot(event.x - this.pointer.startX, event.y - this.pointer.startY);
       if (!this.drag && this.pointer.candidate && distance > 6) {
@@ -235,13 +250,15 @@ export class App {
     if (event.type === 'up') {
       const control = this.pressedControl;
       const startedOnControl = this.pointer?.control || null;
+      const origin = this.pointer?.origin || 'none';
       this.pointer = null;
       this.pressedControl = null;
       this.dirty = true;
       if (control) {
-        const target = control === 'new' ? this.layout.newGame : this.layout.undo;
-        if (pointInRect(target, event.x, event.y)) {
+        const target = this._controlRect(control);
+        if (target && pointInRect(target, event.x, event.y)) {
           if (control === 'new') this._newGame();
+          else if (control === 'resign') this._onResignTap();
           else if (this.match.canUndo) this._undo();
         }
         return;
@@ -259,7 +276,18 @@ export class App {
         this.dirty = true;
         return;
       }
-      this._onTap(event.x, event.y, false);
+      if (this.pointer?.candidate) {
+        const candidate = this.pointer.candidate;
+        if (this.match.selected) this._attemptMove(this.match.selected, candidate);
+        else this.match.select(candidate);
+        this.dirty = true;
+        return;
+      }
+      if (origin === 'board') {
+        if (squareAt(this.layout, event.x, event.y)) this._onTap(event.x, event.y);
+        return;
+      }
+      this._onTap(event.x, event.y);
       return;
     }
 
@@ -267,9 +295,65 @@ export class App {
       this.pointer = null;
       this.drag = null;
       this.pressedControl = null;
-      this.match.clearSelection();
       this.dirty = true;
     }
+  }
+
+  _controlRect(name) {
+    const terminal = this.match.isOver;
+    if (name === 'new') return terminal ? this.layout.terminalNewGame : this.layout.newGame;
+    if (name === 'resign') return this.layout.resign;
+    if (name === 'undo') return terminal ? this.layout.terminalUndo : this.layout.undo;
+    return null;
+  }
+
+  _cancelResignConfirm() {
+    if (!this.confirmResign && this.resignTimer == null) return;
+    this.confirmResign = false;
+    if (this.resignTimer != null) {
+      clearTimeout(this.resignTimer);
+      this.resignTimer = null;
+    }
+    this.dirty = true;
+  }
+
+  _onResignTap() {
+    if (this.match.isOver || this.match.plyCount === 0) return;
+    if (this.confirmResign) {
+      this._resign();
+      return;
+    }
+    this.confirmResign = true;
+    if (this.resignTimer != null) clearTimeout(this.resignTimer);
+    this.resignTimer = setTimeout(() => {
+      this.resignTimer = null;
+      this.confirmResign = false;
+      this.dirty = true;
+    }, 2000);
+    this.dirty = true;
+  }
+
+  _resign() {
+    if (this.match.isOver || this.match.plyCount === 0) return;
+    this._cancelResignConfirm();
+    this.aiToken += 1;
+    this.thinking = false;
+    this.anim = null;
+    this.captureFlash = null;
+    this.promotionAt = null;
+    this.error = null;
+    this.engine.cancel?.();
+    this.pendingPromotion = null;
+    this.pointer = null;
+    this.drag = null;
+    this.pressedControl = null;
+    if (!this.match.resign()) return;
+    this.terminalAt = this.platform.now();
+    this.gameFinalized = false;
+    this.dirty = true;
+    this.platform.vibrate?.();
+    this._persist();
+    this._finalizeGame();
   }
 
   _attemptMove(from, to) {
@@ -289,10 +373,12 @@ export class App {
   _onTap(px, py, allowControls = true) {
     this.now = this.platform.now();
     this.dirty = true;
-    const hit = hitTest(this.layout, px, py);
-    if (hit.type === 'new' || hit.type === 'undo') {
+    const hit = hitTest(this.layout, px, py, this.match.isOver);
+    if (hit.type !== 'resign') this._cancelResignConfirm();
+    if (hit.type === 'new' || hit.type === 'undo' || hit.type === 'resign') {
       if (!allowControls) return;
       if (hit.type === 'new') return this._newGame();
+      if (hit.type === 'resign') return this._onResignTap();
       return this._undo();
     }
 
@@ -422,6 +508,7 @@ export class App {
 
   _undo() {
     if (!this.match.canUndo) return;
+    this._cancelResignConfirm();
     this.aiToken += 1;
     this.thinking = false;
     this.anim = null;
@@ -448,6 +535,7 @@ export class App {
   }
 
   _reset() {
+    this._cancelResignConfirm();
     this.aiToken += 1;
     this.thinking = false;
     this.anim = null;
@@ -625,6 +713,7 @@ export class App {
   }
 
   _onHide() {
+    this._cancelResignConfirm();
     this._persist();
     this.pointer = null;
     this.drag = null;

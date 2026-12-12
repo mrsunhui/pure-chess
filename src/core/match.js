@@ -40,6 +40,10 @@ export class Match {
         match.started = true;
         match._syncPhase();
         match._syncLastMove();
+        if (data.result?.kind === 'resign') {
+          match.phase = PHASE.OVER;
+          match.result = data.result;
+        }
         return match;
       }
       const match = new Match(data.fen);
@@ -48,6 +52,10 @@ export class Match {
         match.lastMove = { from: data.lastMove.from, to: data.lastMove.to };
       }
       match._syncPhase();
+      if (data.result?.kind === 'resign') {
+        match.phase = PHASE.OVER;
+        match.result = data.result;
+      }
       return match;
     } catch {
       return null;
@@ -64,6 +72,7 @@ export class Match {
       fen: this.chess.fen(),
       moves: this.chess.history(),
       lastMove: this.lastMove,
+      result: this.result?.kind === 'resign' ? this.result : undefined,
     };
   }
 
@@ -184,6 +193,16 @@ export class Match {
     this.selected = square;
     this.legal = this.chess.moves({ square, verbose: true });
     return { type: 'select', square, moves: this.legal };
+  }
+
+  /** 玩家认输：保留当前局面和历史，但强制进入终局。 */
+  resign() {
+    if (this.isOver) return null;
+    this.selected = null;
+    this.legal = [];
+    this.phase = PHASE.OVER;
+    this.result = { kind: 'resign', title: '认输', subtitle: '你认输了' };
+    return this.result;
   }
 
   clearSelection() {

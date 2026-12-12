@@ -4,6 +4,10 @@ import { parsePath, tracePath } from './svg-path.js';
 
 const FILES = 'abcdefgh';
 const LUCIDE_PLUS = ['M5 12h14', 'M12 5v14'].map((d) => parsePath(d));
+const LUCIDE_FLAG = [
+  'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z',
+  'M4 22v-7',
+].map((d) => parsePath(d));
 const LUCIDE_UNDO = [
   'M9 14 4 9l5-5',
   'M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
@@ -29,6 +33,7 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const barWidth = Math.min(boardSize - 24, 300);
   const barX = Math.round((width - barWidth) / 2);
   const actionY = boardY + boardSize + actionGap;
+  const third = Math.round(barWidth / 3);
   const half = barWidth / 2;
 
   return {
@@ -44,8 +49,12 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
       contentX: barX,
       contentWidth: barWidth,
     },
-    newGame: { x: barX, y: actionY, w: half, h: actionHeight },
-    undo: { x: barX + half, y: actionY, w: half, h: actionHeight },
+    newGame: { x: barX, y: actionY, w: third, h: actionHeight },
+    resign: { x: barX + third, y: actionY, w: third, h: actionHeight },
+    undo: { x: barX + third * 2, y: actionY, w: barWidth - third * 2, h: actionHeight },
+    // 终局仍用两区：再来一局 | 悔棋
+    terminalNewGame: { x: barX, y: actionY, w: half, h: actionHeight },
+    terminalUndo: { x: barX + half, y: actionY, w: barWidth - half, h: actionHeight },
   };
 }
 
@@ -90,9 +99,15 @@ export function pointInRect(rect, x, y) {
   return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
 }
 
-export function hitTest(layout, x, y) {
-  if (pointInRect(layout.newGame, x, y)) return { type: 'new' };
-  if (pointInRect(layout.undo, x, y)) return { type: 'undo' };
+export function hitTest(layout, x, y, terminal = false) {
+  if (terminal) {
+    if (pointInRect(layout.terminalNewGame, x, y)) return { type: 'new' };
+    if (pointInRect(layout.terminalUndo, x, y)) return { type: 'undo' };
+  } else {
+    if (pointInRect(layout.newGame, x, y)) return { type: 'new' };
+    if (pointInRect(layout.resign, x, y)) return { type: 'resign' };
+    if (pointInRect(layout.undo, x, y)) return { type: 'undo' };
+  }
   const square = squareAt(layout, x, y);
   return square ? { type: 'square', square } : { type: 'none' };
 }
@@ -605,13 +620,20 @@ function drawBarGrain(ctx, x, y, w, h) {
 }
 
 function drawBar(ctx, layout, view) {
-  const { bar, newGame, undo } = layout;
+  const { bar } = layout;
   const x = bar.contentX;
   const y = bar.top;
   const w = bar.contentWidth;
   const h = bar.contentHeight;
-  const label = view.terminal ? '再来一局' : '新对局';
+  const terminal = Boolean(view.terminal);
   const undoEnabled = view.match.canUndo;
+  const resignEnabled = !terminal && view.match.plyCount > 0;
+
+  const newRect = terminal ? layout.terminalNewGame : layout.newGame;
+  const undoRect = terminal ? layout.terminalUndo : layout.undo;
+  const controlRects = terminal
+    ? { new: newRect, undo: undoRect }
+    : { new: newRect, resign: layout.resign, undo: undoRect };
 
   ctx.fillStyle = 'rgba(248, 243, 233, 0.72)';
   ctx.fillRect(x, y, w, h);
@@ -636,33 +658,45 @@ function drawBar(ctx, layout, view) {
   ctx.lineTo(x + w - 1.5, y + h - 1.5);
   ctx.stroke();
 
-  if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
-    const target = view.pressedControl === 'new' ? newGame : undo;
+  if (view.pressedControl && controlRects[view.pressedControl]) {
+    const target = controlRects[view.pressedControl];
     ctx.fillStyle = 'rgba(42, 39, 35, 0.05)';
     ctx.fillRect(target.x + 1, y + 1, target.w - 1, h - 2);
   }
 
-  ctx.strokeStyle = 'rgba(42, 39, 35, 0.16)';
-  ctx.beginPath();
-  ctx.moveTo(x + w / 2 + 0.5, y + 13);
-  ctx.lineTo(x + w / 2 + 0.5, y + h - 13);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255, 252, 245, 0.52)';
-  ctx.beginPath();
-  ctx.moveTo(x + w / 2 + 1.5, y + 13);
-  ctx.lineTo(x + w / 2 + 1.5, y + h - 13);
-  ctx.stroke();
+  const boundaries = terminal
+    ? [newRect.x + newRect.w]
+    : [newRect.x + newRect.w, layout.resign.x + layout.resign.w];
+  for (const boundary of boundaries) {
+    ctx.strokeStyle = 'rgba(42, 39, 35, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(boundary + 0.5, y + 13);
+    ctx.lineTo(boundary + 0.5, y + h - 13);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 252, 245, 0.52)';
+    ctx.beginPath();
+    ctx.moveTo(boundary + 1.5, y + 13);
+    ctx.lineTo(boundary + 1.5, y + h - 13);
+    ctx.stroke();
+  }
 
-  const parts = [
-    {
-      rect: newGame,
-      ops: LUCIDE_PLUS,
-      text: label,
-      disabled: false,
-      color: undoEnabled ? 'rgba(42, 39, 35, 0.72)' : THEME.ink,
-    },
-    { rect: undo, ops: LUCIDE_UNDO, text: '悔棋', disabled: !undoEnabled, color: THEME.ink },
-  ];
+  const parts = terminal
+    ? [
+        { rect: newRect, ops: LUCIDE_PLUS, text: '再来一局', disabled: false, color: THEME.ink },
+        { rect: undoRect, ops: LUCIDE_UNDO, text: '悔棋', disabled: true, color: THEME.ink },
+      ]
+    : [
+        { rect: newRect, ops: LUCIDE_PLUS, text: '新局', disabled: false, color: undoEnabled ? 'rgba(42, 39, 35, 0.72)' : THEME.ink },
+        {
+          rect: layout.resign,
+          ops: LUCIDE_FLAG,
+          text: view.confirmResign ? '确认' : '认输',
+          disabled: !resignEnabled,
+          color: view.confirmResign ? THEME.ink : 'rgba(42, 39, 35, 0.62)',
+        },
+        { rect: undoRect, ops: LUCIDE_UNDO, text: '悔棋', disabled: !undoEnabled, color: THEME.ink },
+      ];
+
   for (const part of parts) {
     font(ctx, 500, 16, FONT.action);
     const textWidth = ctx.measureText(part.text).width;

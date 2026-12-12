@@ -251,6 +251,32 @@ try {
   check(drag.errors.length === 0, `拖拽页面无脚本错误（${drag.errors.join(' | ') || '0'}）`);
   await drag.page.close();
 
+  const resign = await newPage(390, 844, 2, '?engine=local');
+  await tapSquare(resign.page, 'e2');
+  await tapSquare(resign.page, 'e4');
+  await waitForPlayerTurn(resign.page);
+  const resignLayout = await layout(resign.page);
+  await resign.page.mouse.click(
+    resignLayout.resign.x + resignLayout.resign.w / 2,
+    resignLayout.resign.y + resignLayout.resign.h / 2,
+  );
+  await resign.page.waitForTimeout(100);
+  check(
+    await resign.page.evaluate(() => window.__pureChess.confirmResign === true),
+    '认输一次进入确认态',
+  );
+  await resign.page.screenshot({ path: resolve(QA, '16-resign-confirm.png') });
+  await resign.page.mouse.click(
+    resignLayout.resign.x + resignLayout.resign.w / 2,
+    resignLayout.resign.y + resignLayout.resign.h / 2,
+  );
+  await resign.page.waitForTimeout(250);
+  const resignState = await state(resign.page);
+  check(resignState.over && resignState.result?.kind === 'resign', '认输二次确认后进入终局');
+  await resign.page.screenshot({ path: resolve(QA, '17-resign-terminal.png') });
+  check(resign.errors.length === 0, `认输页面无脚本错误（${resign.errors.join(' | ') || '0'}）`);
+  await resign.page.close();
+
   const small = await newPage(320, 568, 2);
   const smallLayout = await layout(small.page);
   check(smallLayout.board.size <= 304.5, '320px 宽屏幕棋盘不溢出');

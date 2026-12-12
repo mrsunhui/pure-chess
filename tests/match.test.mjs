@@ -123,6 +123,22 @@ test('存档往返：保留着法历史、悔棋能力与动画信息', () => {
   assert.equal(info.captured, null);
 });
 
+test('认输进入终局，并能从存档恢复', () => {
+  const match = new Match();
+  match.select('e2');
+  match.move('e2', 'e4');
+  match.applyAiMove({ from: 'e7', to: 'e5' });
+  assert.equal(match.resign().kind, 'resign');
+  assert.equal(match.phase, PHASE.OVER);
+  assert.equal(match.result.subtitle, '你认输了');
+  assert.equal(match.resign(), null);
+
+  const restored = Match.fromSession(match.toSession());
+  assert.equal(restored.phase, PHASE.OVER);
+  assert.equal(restored.result.kind, 'resign');
+  assert.equal(restored.canUndo, false);
+});
+
 test('易位动画包含车的信息', () => {
   const match = new Match('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
   match.select('e1');

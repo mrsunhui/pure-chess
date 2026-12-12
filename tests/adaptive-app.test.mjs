@@ -141,3 +141,35 @@ test('损坏的本地档位数据不会让 App 构造失败', () => {
   assert.equal(app.placementLosses, 0);
   assert.equal(app.placementStartLevel, null);
 });
+
+test('认输需要二次确认，并按负局更新 level', () => {
+  const app = makeApp(LOSS_FEN);
+  app.match = new Match();
+  app.match.select('e2');
+  app.match.move('e2', 'e4');
+  app.match.applyAiMove({ from: 'e7', to: 'e5' });
+  app.placementGames = 3;
+  app.gameFinalized = false;
+  app._onResignTap();
+  assert.equal(app.confirmResign, true);
+  assert.equal(app.match.isOver, false);
+  app._onResignTap();
+  assert.equal(app.confirmResign, false);
+  assert.equal(app.match.isOver, true);
+  assert.equal(app.match.result.kind, 'resign');
+  assert.ok(app.level < 4);
+  app._cancelResignConfirm();
+});
+
+test('新局会取消认输确认，不留下误触状态', () => {
+  const app = makeApp(LOSS_FEN);
+  app.match = new Match();
+  app.match.select('e2');
+  app.match.move('e2', 'e4');
+  app.match.applyAiMove({ from: 'e7', to: 'e5' });
+  app._onResignTap();
+  assert.equal(app.confirmResign, true);
+  app._newGame();
+  assert.equal(app.confirmResign, false);
+  assert.equal(app.match.isOver, false);
+});

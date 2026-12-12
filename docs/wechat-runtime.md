@@ -23,7 +23,7 @@ go movetime 220
 info depth 5 ... bestmove d2d4
 ```
 
-Canvas 渲染、触摸坐标、新对局重置、悔棋、AI 落子、升变四子面板都在模拟器里实际操作过。本地音频 `audio/click.wav` 也实测 `canplay`。静态棋盘缓存也验证 `ready: true`：微信端 `wx.createOffscreenCanvas` 不可用时，回退到第二次 `wx.createCanvas()` 的离屏画布；DPR 上限 2 控制显存。
+Canvas 渲染、触摸坐标、新局重置、认输、悔棋、AI 落子、升变四子面板都在模拟器里实际操作过。本地音频 `audio/click.wav` 也实测 `canplay`。静态棋盘缓存也验证 `ready: true`：微信端 `wx.createOffscreenCanvas` 不可用时，回退到第二次 `wx.createCanvas()` 的离屏画布；DPR 上限 2 控制显存。
 
 升变实测：把 session 设成 `4k3/1P6/8/8/8/8/8/4K3 w - - 0 1`，点 b7→b8 弹出面板，点皇后；session 记录为：
 

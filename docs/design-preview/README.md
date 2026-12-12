@@ -8,7 +8,7 @@
 - `final-ivory-terminal.png`：终局卡片；
 - `final-ivory-promotion.png`：升变四子面板；
 - `final-ivory-thinking.png`：思考状态；
-- `final-ivory-new-game.png`：新对局；
+- `final-ivory-new-game.png`：新局；
 - `final-ivory-press.png`：操作条按压态。
 
 设计取舍的历史对比图不再保留，避免和当前版本混淆。
@@ -16,6 +16,17 @@
 
 ## 三区操作栏布局
 
-`compare-bar-three.png`：A 新对局 | 认输 | 悔棋；B 认输 | 新对局 | 悔棋；C A 的加权版；以及 A 的 320 小屏。
+`compare-bar-three.png`：A 新局 | 认输 | 悔棋；B 认输 | 新局 | 悔棋；C A 的加权版；以及 A 的 320 小屏。
 
 `bar-three-A-confirm.png`：认输二次确认态，中间文案缩成“确认”，避免 80px 小屏放不下“确认认输”。
+
+
+## 认输与三区操作栏
+
+`final-ivory-selected.png` / `final-ivory-after-ai.png`：进行中三区「新局 | 认输 | 悔棋」。
+
+`final-ivory-resign-confirm.png`：认输二次确认态，中间文案为“确认”。
+
+`final-ivory-resign-terminal.png`：认输终局。
+
+`compare-bar-three.png` 是早期布局对比，包含 A/B/C 方案；当前落地为 A 方案（三段等宽），并在 240/264/300 宽下适配。

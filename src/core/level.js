@@ -111,6 +111,7 @@ export function updateLevel(level, { acpl = null, outcome = 'draw', placement = 
 /** 把终局描述转成 win/loss/draw（从用户视角）。 */
 export function outcomeFromResult(result) {
   if (!result) return 'draw';
+  if (result.kind === 'resign') return 'loss';
   if (result.kind === 'checkmate') {
     return result.subtitle === '你获胜了' ? 'win' : 'loss';
   }
