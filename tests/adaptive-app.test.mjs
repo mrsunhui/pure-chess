@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { App } from '../src/app.js';
+import { Match } from '../src/core/match.js';
+
+const LOSS_FEN = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+const WIN_FEN = '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1';
+const DRAW_FEN = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1';
+
+function makeStorage() {
+  const map = new Map();
+  return {
+    get: (key) => (map.has(key) ? map.get(key) : null),
+    set: (key, value) => map.set(key, String(value)),
+    remove: (key) => map.delete(key),
+  };
+}
+
+function makeApp(fen, initial = {}) {
+  const storage = makeStorage();
+  for (const [key, value] of Object.entries(initial)) storage.set(key, value);
+  const platform = {
+    width: 390,
+    height: 844,
+    ctx: {},
+    storage,
+    now: () => Date.now(),
+    vibrate() {},
+    playSound() {},
+    measure: () => ({ width: 390, height: 844, safeTop: 0, safeBottom: 0, dpr: 1 }),
+    prepare() {},
+    createLayer: () => null,
+    requestFrame() {},
+    onResize() {},
+    onInput() {},
+    onHide() {},
+    onShow() {},
+  };
+  const engine = {
+    name: 'fake',
+    lastEval: 0,
+    setLevel() {},
+    cancel() {},
+    dispose() {},
+    chooseMove: async () => null,
+    analyzePosition: async () => 0,
+  };
+  const app = new App(platform, { engine });
+  app.match = new Match(fen);
+  app.gameFinalized = false;
+  app.reviewMoves = Array.from({ length: 5 }, (_, i) => ({
+    fenBefore: '8/8/8/8/8/8/8/8 w - - 0 1',
+    fenAfter: '8/8/8/8/8/8/8/8 b - - 0 1',
+    ply: 8 + i * 2,
+  }));
+  return app;
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test('负局复盘不能把 level 推高', async () => {
+  const app = makeApp(LOSS_FEN);
+  app._finalizeGame();
+  const immediate = app.level;
+  assert.equal(app.placementGames, 1);
+  await wait(1000);
+  assert.ok(app.lastReview);
+  assert.ok(app.level <= immediate, `level ${app.level} > ${immediate}`);
+});
+
+test('胜局复盘可以继续上升，但不能下降', async () => {
+  const app = makeApp(WIN_FEN);
+  app._finalizeGame();
+  const immediate = app.level;
+  await wait(1000);
+  assert.ok(app.lastReview);
+  assert.ok(app.level >= immediate, `level ${app.level} < ${immediate}`);
+});
+
+test('和局复盘不改变 level', async () => {
+  const app = makeApp(DRAW_FEN);
+  app._finalizeGame();
+  const immediate = app.level;
+  await wait(1000);
+  assert.ok(app.lastReview);
+  assert.equal(app.level, immediate);
+});
+
+test('新对局会取消未完成的复盘，且不串 level', async () => {
+  const app = makeApp(LOSS_FEN);
+  app._finalizeGame();
+  const immediate = app.level;
+  app._reset();
+  await wait(1000);
+  assert.equal(app.level, immediate);
+  assert.equal(app.lastReview, null);
+});
+
+
+test('3 胜 placement 复盘后落在对称目标', async () => {
+  const app = makeApp(WIN_FEN);
+  for (let i = 0; i < 3; i += 1) {
+    app.match = new Match(WIN_FEN);
+    app.gameFinalized = false;
+    app.reviewMoves = Array.from({ length: 5 }, (_, index) => ({
+      fenBefore: '8/8/8/8/8/8/8/8 w - - 0 1',
+      fenAfter: '8/8/8/8/8/8/8/8 b - - 0 1',
+      ply: 8 + index * 2,
+    }));
+    app._finalizeGame();
+    await wait(1000);
+    if (i < 2) app._reset();
+  }
+  assert.equal(app.placementGames, 3);
+  assert.equal(app.level, 4.9);
+});
+
+test('重复 finalize 只结算一次，不重复复盘', async () => {
+  const app = makeApp(LOSS_FEN);
+  app._finalizeGame();
+  const level = app.level;
+  app._finalizeGame();
+  assert.equal(app.level, level);
+  assert.equal(app.placementGames, 1);
+  await wait(1000);
+  assert.ok(app.lastReview);
+  assert.equal(app.placementGames, 1);
+});
+
+test('损坏的本地档位数据不会让 App 构造失败', () => {
+  const app = makeApp(LOSS_FEN, {
+    level: 'NaN',
+    placement: '99',
+    placementWins: 'bad',
+    placementLosses: '-3',
+    placementStart: 'oops',
+  });
+  assert.equal(app.level, 4);
+  assert.equal(app.placementGames, 3);
+  assert.equal(app.placementWins, 0);
+  assert.equal(app.placementLosses, 0);
+  assert.equal(app.placementStartLevel, null);
+});
