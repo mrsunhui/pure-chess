@@ -103,6 +103,14 @@ test('档位参数与终局描述', () => {
   assert.equal(profileForLevel(1).skill, 0);
   assert.equal(profileForLevel(2).depth, 3);
   assert.equal(profileForLevel(3).depth, 4);
+  let prev = profileForLevel(1);
+  for (let l = 1.1; l <= 10; l += 0.1) {
+    const next = profileForLevel(Number(l.toFixed(1)));
+    assert.ok(next.depth >= prev.depth, `depth not monotonic at ${l}`);
+    assert.ok(next.movetime >= prev.movetime, `movetime not monotonic at ${l}`);
+    assert.ok(next.skill >= prev.skill, `skill not monotonic at ${l}`);
+    prev = next;
+  }
   assert.equal(outcomeFromResult({ kind: 'checkmate', subtitle: '你获胜了' }), 'win');
   assert.equal(outcomeFromResult({ kind: 'checkmate', subtitle: '你输了' }), 'loss');
   assert.equal(outcomeFromResult({ kind: 'stalemate', subtitle: '逼和' }), 'draw');

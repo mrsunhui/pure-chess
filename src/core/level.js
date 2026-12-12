@@ -171,16 +171,31 @@ export function winProbLoss(beforeUser, afterAi) {
  * 1–3 档单独定义，避免 Stockfish 在 depth 4 仍然能靠战术碾压初学者；
  * 4 档以上继续按 level 连续缩放。
  */
-const LOW_PROFILES = {
-  1: { depth: 2, movetime: 200, skill: 0 },
-  2: { depth: 3, movetime: 300, skill: 1 },
-  3: { depth: 4, movetime: 400, skill: 3 },
-};
+const LOW_ANCHORS = [
+  { level: 1, depth: 2, movetime: 200, skill: 0 },
+  { level: 2, depth: 3, movetime: 300, skill: 1 },
+  { level: 3, depth: 4, movetime: 400, skill: 3 },
+  { level: 4, depth: 5, movetime: 600, skill: 7 },
+];
+
+function interpolateLow(l) {
+  if (l <= 1) return LOW_ANCHORS[0];
+  if (l >= 4) return LOW_ANCHORS[3];
+  const lower = LOW_ANCHORS[Math.floor(l) - 1];
+  const upper = LOW_ANCHORS[Math.floor(l)];
+  const t = l - lower.level;
+  return {
+    depth: Math.round(lower.depth + (upper.depth - lower.depth) * t),
+    movetime: Math.round(lower.movetime + (upper.movetime - lower.movetime) * t),
+    skill: Math.round(lower.skill + (upper.skill - lower.skill) * t),
+  };
+}
 
 export function profileForLevel(level) {
   const l = clampLevel(level);
   const weakness = 10 - l;
-  const low = LOW_PROFILES[l];
+  // 1–4 档在锚点之间连续插值，避免 1.9 比 1.0 还强。
+  const low = l < 4 ? interpolateLow(l) : null;
   return {
     level: l,
     skill: low ? low.skill : skillForLevel(l),
@@ -191,6 +206,6 @@ export function profileForLevel(level) {
     multipv: 4,
     temperature: low ? 10 + weakness * 11 : 10 + weakness * 9,
     maxLoss: low ? 24 + weakness * 32 : 24 + weakness * 28,
-    blunderChance: low ? weakness * 0.018 : weakness * 0.012,
+    blunderChance: weakness * (low ? 0.018 : 0.012),
   };
 }
