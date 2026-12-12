@@ -5,7 +5,6 @@ import {
   INITIAL_LEVEL,
   PLACEMENT_GAMES,
   adjustCplForOpponent,
-  averageCpl,
   reliableAverageCpl,
   clampLevel,
   cplFromScores,
@@ -44,16 +43,11 @@ export class App {
     this.terminalAt = null;
     this.promotionAt = null;
     this.aiToken = 0;
-    this.analysisToken = 0;
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
     this.pressedControl = null;
     this.staticLayer = null;
-    this.turnAnalysis = null;
-    this.pendingBefore = null;
-    this.cplSamples = [];
-    this.lastPairHadSample = false;
     this.reviewMoves = [];
     this.reviewToken = 0;
     this.lastReview = null;
@@ -85,7 +79,6 @@ export class App {
     this.platform.onHide?.(this._onHide);
     this.platform.onShow?.(this._onResize);
     this._restore();
-    this._beginTurnAnalysis();
     this.running = true;
     this.dirty = true;
     this.platform.requestFrame(this._loop);
@@ -108,10 +101,7 @@ export class App {
       engine: this.engine.name || 'unknown',
       level: this.level,
       promotion: this.pendingPromotion ? this.pendingPromotion.to : null,
-      acpl: (() => {
-        const value = averageCpl(this.cplSamples);
-        return value == null ? null : Math.round(value);
-      })(),
+      acpl: this.lastReview?.acpl ?? null,
       lastReview: this.lastReview,
     };
   }
@@ -341,20 +331,10 @@ export class App {
 
   _playerMove(from, to, promotion = 'q') {
     this.dirty = true;
-    const before = this.turnAnalysis && this.turnAnalysis.fen === this.match.fen
-      ? this.turnAnalysis.score
-      : null;
-    this.pendingBefore = before;
-    this.turnAnalysis = null;
-    this.analysisToken += 1;
-
     this.pendingPromotion = null;
     const reviewFen = this.match.fen;
     const result = this.match.move(from, to, promotion);
-    if (!result) {
-      this.pendingBefore = null;
-      return;
-    }
+    if (!result) return;
     this.reviewMoves.push({
       fenBefore: reviewFen,
       fenAfter: this.match.fen,
@@ -366,8 +346,6 @@ export class App {
     this._persist();
     if (result.phase === PHASE.OVER) {
       this.thinking = false;
-      this.pendingBefore = null;
-      this.lastPairHadSample = false;
       this._finalizeGame();
       return;
     }
@@ -413,30 +391,13 @@ export class App {
     this.dirty = true;
     if (!result) {
       this.aiToken += 1;
-      this.pendingBefore = null;
-      this.lastPairHadSample = false;
       this.error = { kind: 'error', title: '引擎异常', subtitle: '这一局无法继续' };
       return;
     }
 
-    const afterEval = this.engine.lastEval;
-    let hadSample = false;
-    // 开局前 6 个半回合不记 CPL：开局背谱/深浅搜索差会严重污染估计。
-    if (this.match.plyCount > 6 && this.pendingBefore != null && Number.isFinite(afterEval)) {
-      const cpl = cplFromScores(this.pendingBefore, afterEval);
-      const adjusted = adjustCplForOpponent(cpl, this.level);
-      if (adjusted != null) {
-        this.cplSamples.push(adjusted);
-        hadSample = true;
-      }
-    }
-    this.pendingBefore = null;
-    this.lastPairHadSample = hadSample;
-
     this._afterMove(result.move);
     this._persist();
     if (this.match.isOver) this._finalizeGame();
-    else this._beginTurnAnalysis();
   }
 
   _afterMove(move) {
@@ -468,22 +429,16 @@ export class App {
     this.terminalAt = null;
     this.promotionAt = null;
     this.error = null;
-    this.analysisToken += 1;
     this.engine.cancel?.();
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
     this.pressedControl = null;
-    this.turnAnalysis = null;
-    this.pendingBefore = null;
     if (this.match.undo()) {
       this.dirty = true;
-      if (this.lastPairHadSample) this.cplSamples.pop();
       this.reviewMoves.pop();
-      this.lastPairHadSample = false;
       this.gameFinalized = false;
       this._persist();
-      this._beginTurnAnalysis();
       this.platform.vibrate?.();
     }
   }
@@ -500,16 +455,11 @@ export class App {
     this.terminalAt = null;
     this.promotionAt = null;
     this.error = null;
-    this.analysisToken += 1;
     this.engine.cancel?.();
     this.pendingPromotion = null;
     this.pointer = null;
     this.drag = null;
     this.pressedControl = null;
-    this.turnAnalysis = null;
-    this.pendingBefore = null;
-    this.cplSamples = [];
-    this.lastPairHadSample = false;
     this.reviewMoves = [];
     this.reviewToken = 0;
     this.lastReview = null;
@@ -517,7 +467,6 @@ export class App {
     this.match.reset();
     this.dirty = true;
     this.platform.storage?.remove(SESSION_KEY);
-    this._beginTurnAnalysis();
     this.platform.vibrate?.();
   }
 
@@ -532,26 +481,6 @@ export class App {
     const raw = this.platform.storage?.get(PLACEMENT_KEY);
     const value = Number(raw);
     return Number.isFinite(value) && value > 0 ? Math.min(PLACEMENT_GAMES, Math.floor(value)) : 0;
-  }
-
-  _beginTurnAnalysis() {
-    this.turnAnalysis = null;
-    if (!this.engine.analyzePosition || !this.match.isPlayerTurn || this.match.isOver || this.gameFinalized) {
-      return;
-    }
-    const token = ++this.analysisToken;
-    const fen = this.match.fen;
-    Promise.resolve()
-      .then(() => this.engine.analyzePosition(fen))
-      .then((score) => {
-        if (token !== this.analysisToken) return;
-        if (!this.match.isPlayerTurn || this.match.isOver) return;
-        if (this.match.fen !== fen) return;
-        if (Number.isFinite(score)) this.turnAnalysis = { fen, score };
-      })
-      .catch(() => {
-        /* 分析失败不影响对局 */
-      });
   }
 
   _loadNumber(key) {
@@ -586,7 +515,7 @@ export class App {
     if (typeof this.engine.analyzePosition !== 'function') return;
     const candidates = this.reviewMoves.filter((move) => move.ply > 6);
     if (candidates.length < 3) return;
-    const count = Math.min(12, candidates.length);
+    const count = Math.min(8, candidates.length);
     const sampled = Array.from({ length: count }, (_, i) => {
       const index = count === 1 ? 0 : Math.round((i * (candidates.length - 1)) / (count - 1));
       return candidates[index];
@@ -602,9 +531,15 @@ export class App {
     const winLosses = [];
     for (const move of moves) {
       if (token !== this.reviewToken) return;
-      const before = await this.engine.analyzePosition(move.fenBefore, { depth: 6, movetime: 300 });
-      if (token !== this.reviewToken) return;
-      const after = await this.engine.analyzePosition(move.fenAfter, { depth: 6, movetime: 300 });
+      let before;
+      let after;
+      try {
+        before = await this.engine.analyzePosition(move.fenBefore, { depth: 6, movetime: 250 });
+        if (token !== this.reviewToken) return;
+        after = await this.engine.analyzePosition(move.fenAfter, { depth: 6, movetime: 250 });
+      } catch {
+        return;
+      }
       if (token !== this.reviewToken) return;
       if (!Number.isFinite(before) || !Number.isFinite(after)) continue;
       const cpl = adjustCplForOpponent(cplFromScores(before, after), levelAtEnd);
@@ -685,8 +620,6 @@ export class App {
     }
     this.platform.storage?.set(SESSION_KEY, {
       ...session,
-      cplSamples: this.cplSamples,
-      lastPairHadSample: this.lastPairHadSample,
       reviewMoves: this.reviewMoves,
     });
   }
@@ -704,10 +637,6 @@ export class App {
     if (!restored || !restored.hasPosition) return;
     this.match = restored;
     this.dirty = true;
-    this.cplSamples = Array.isArray(data.cplSamples)
-      ? data.cplSamples.filter(Number.isFinite).slice(-120)
-      : [];
-    this.lastPairHadSample = Boolean(data.lastPairHadSample);
     this.reviewMoves = Array.isArray(data.reviewMoves)
       ? data.reviewMoves.filter((m) => m && typeof m.fenBefore === 'string' && typeof m.fenAfter === 'string').slice(-160)
       : [];

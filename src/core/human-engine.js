@@ -21,7 +21,7 @@ export class HumanEngine {
     this.name = engine.name || 'stockfish';
     this.rng = rng;
     this.level = level;
-    this.depthOverride = null;
+    this.depthCap = null;
     this.profile = profileForLevel(level);
     this.lastEval = null;
     this.engine.setOption?.('Skill Level', this.profile.skill);
@@ -31,15 +31,15 @@ export class HumanEngine {
   setLevel(level) {
     this.level = level;
     this.profile = profileForLevel(level);
-    if (this.depthOverride) this.profile.depth = this.depthOverride;
+    if (this.depthCap != null) this.profile.depth = Math.min(this.profile.depth, this.depthCap);
     this.engine.setOption?.('Skill Level', this.profile.skill);
   }
 
   /** 低端设备降低固定深度；CPL 分析与 AI 搜索同步使用。 */
   setDepth(depth) {
     const value = Math.max(4, Math.min(12, Math.round(Number(depth) || 8)));
-    this.depthOverride = value;
-    this.profile.depth = value;
+    this.depthCap = value;
+    this.profile.depth = Math.min(this.profile.depth, value);
   }
 
   /** AI 第一手的小开局库；返回 null 表示交给引擎。 */

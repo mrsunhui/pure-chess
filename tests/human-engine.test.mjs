@@ -39,8 +39,8 @@ test('高档位偏向最优着法', async () => {
   assert.equal(human.lastEval, 100);
   assert.equal(engine.options['Skill Level'], 20);
   assert.equal(engine.options.MultiPV, 4);
-  assert.equal(engine.lastSearchOptions.depth, 8);
-  assert.equal(engine.lastSearchOptions.movetime, 1200);
+  assert.equal(engine.lastSearchOptions.depth, human.profile.depth);
+  assert.equal(engine.lastSearchOptions.movetime, human.profile.movetime);
 });
 
 test('低档位会选到次优着法', async () => {
@@ -68,11 +68,12 @@ test('setDepth 会同时影响 AI 搜索和 CPL 分析', async () => {
   const human = new HumanEngine(engine, { level: 4 });
   human.setDepth(6);
   await human.chooseMove('fen');
-  assert.equal(engine.lastSearchOptions.depth, 6);
+  assert.equal(engine.lastSearchOptions.depth, Math.min(5, 6));
   human.setLevel(7);
   assert.equal(human.profile.depth, 6);
+  human.setDepth(9);
   await human.analyzePosition('fen');
-  assert.equal(engine.lastSearchOptions.depth, 6);
+  assert.equal(engine.lastSearchOptions.depth, human.profile.depth);
 });
 
 test('setLevel 会更新 Stockfish Skill Level', () => {

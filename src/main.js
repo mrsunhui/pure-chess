@@ -27,7 +27,7 @@ if (useStockfish) {
     const uci = new UciEngine(worker, {
       movetime,
       initTimeout: 10000,
-      options: { Hash: 16 },
+      options: { Hash: 8 },
     });
     uci.warmup();
     const human = new HumanEngine(uci);

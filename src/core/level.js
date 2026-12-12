@@ -172,8 +172,9 @@ export function profileForLevel(level) {
   return {
     level: l,
     skill: skillForLevel(l),
-    depth: 8,
-    movetime: 1200,
+    // 低档不再和 10 档用同样的搜索强度；否则“变简单”只剩随机失误。
+    depth: 4 + Math.round(((l - 1) * 4) / 9),
+    movetime: 300 + (l - 1) * 100,
     analyzeMs: 1200,
     multipv: 4,
     temperature: 10 + weakness * 9,

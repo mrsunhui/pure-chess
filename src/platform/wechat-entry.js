@@ -117,7 +117,7 @@ function createEngine(wxApi) {
       const uci = new UciEngine(worker, {
         movetime: 700,
         initTimeout: 12000,
-        options: { Hash: 16 },
+        options: { Hash: 8 },
       });
       uci.warmup();
       deferred.upgrade(async () => {
@@ -131,16 +131,19 @@ function createEngine(wxApi) {
     }
   };
 
-  try {
-    wxApi.preDownloadSubpackage({
-      packageType: 'workers',
-      success: startWorker,
-      fail: () => {
-      },
-    });
-  } catch {
-    return local;
-  }
+  // 首帧之后再开始下载引擎分包，避免首启阶段同时抢网络和内存。
+  setTimeout(() => {
+    try {
+      wxApi.preDownloadSubpackage({
+        packageType: 'workers',
+        success: startWorker,
+        fail: () => {
+        },
+      });
+    } catch {
+      /* 保持本地陪练 */
+    }
+  }, 800);
 
   return deferred;
 }

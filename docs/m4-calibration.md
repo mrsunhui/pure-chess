@@ -131,3 +131,16 @@ level = level + (target - level) * 0.5
 - 和局不做复盘修正。
 
 复盘仍能调节幅度，但不能否定本局结果。
+
+
+## 0.60 性能与档位强度
+
+- 移除局中 CPL 分析，只保留局末复盘；
+- 复盘采样从 12 回合降到 8 回合，单次分析 250ms；
+- 搜索深度/思考时间随 level 缩放：
+  - level 1：depth 4 / 300ms；
+  - level 4：depth 5 / 600ms；
+  - level 10：depth 8 / 1200ms；
+- 微信 benchmark 只做深度封顶，不再把所有档位强制到同一深度；
+- Stockfish Hash 从 16MB 降到 8MB；
+- 微信引擎分包预下载延后 800ms。
