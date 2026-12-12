@@ -1,7 +1,13 @@
 import { THEME, FONT } from './theme.js';
 import { drawPiece } from './pieces.js';
+import { parsePath, tracePath } from './svg-path.js';
 
 const FILES = 'abcdefgh';
+const LUCIDE_PLUS = ['M5 12h14', 'M12 5v14'].map((d) => parsePath(d));
+const LUCIDE_UNDO = [
+  'M9 14 4 9l5-5',
+  'M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+].map((d) => parsePath(d));
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -552,6 +558,52 @@ function drawTerminal(ctx, layout, terminal, now, appearedAt) {
   ctx.restore();
 }
 
+function drawLucideIcon(ctx, ops, cx, cy, color) {
+  const size = 16;
+  const scale = size / 24;
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8 / scale;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const pathOps of ops) {
+    ctx.beginPath();
+    tracePath(ctx, pathOps);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBarGrain(ctx, x, y, w, h) {
+  let seed = ((Math.round(x) * 73856093) ^ (Math.round(y) * 19349663)) >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x + 1, y + 1, w - 2, h - 2);
+  ctx.clip();
+  for (let i = 0; i < 110; i += 1) {
+    const px = x + rand() * w;
+    const py = y + rand() * h;
+    const len = 0.6 + rand() * 3.4;
+    const light = rand() < 0.5;
+    const alpha = light ? 0.035 + rand() * 0.035 : 0.025 + rand() * 0.03;
+    ctx.strokeStyle = light
+      ? `rgba(255, 252, 245, ${alpha.toFixed(3)})`
+      : `rgba(42, 39, 35, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + len * 0.35, py + len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawBar(ctx, layout, view) {
   const { bar, newGame, undo } = layout;
   const x = bar.contentX;
@@ -561,10 +613,11 @@ function drawBar(ctx, layout, view) {
   const label = view.terminal ? '再来一局' : '新对局';
   const undoEnabled = view.match.canUndo;
 
-  ctx.fillStyle = THEME.paper;
+  ctx.fillStyle = 'rgba(248, 243, 233, 0.72)';
   ctx.fillRect(x, y, w, h);
+  drawBarGrain(ctx, x, y, w, h);
 
-  ctx.fillStyle = '#E4DCCF';
+  ctx.fillStyle = 'rgba(228, 220, 207, 0.72)';
   ctx.fillRect(x + 2, y + h, w - 2, 2);
   ctx.fillRect(x + w, y + 2, 2, h - 2);
 
@@ -585,7 +638,7 @@ function drawBar(ctx, layout, view) {
 
   if (view.pressedControl === 'new' || view.pressedControl === 'undo') {
     const target = view.pressedControl === 'new' ? newGame : undo;
-    ctx.fillStyle = 'rgba(42, 39, 35, 0.06)';
+    ctx.fillStyle = 'rgba(42, 39, 35, 0.05)';
     ctx.fillRect(target.x + 1, y + 1, target.w - 1, h - 2);
   }
 
@@ -594,24 +647,37 @@ function drawBar(ctx, layout, view) {
   ctx.moveTo(x + w / 2 + 0.5, y + 13);
   ctx.lineTo(x + w / 2 + 0.5, y + h - 13);
   ctx.stroke();
-
   ctx.strokeStyle = 'rgba(255, 252, 245, 0.52)';
   ctx.beginPath();
   ctx.moveTo(x + w / 2 + 1.5, y + 13);
   ctx.lineTo(x + w / 2 + 1.5, y + h - 13);
   ctx.stroke();
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  font(ctx, 500, 16, FONT.action);
-  ctx.fillStyle = THEME.ink;
-  ctx.fillText(label, newGame.x + newGame.w / 2, y + h / 2 + 0.5);
-
-  ctx.save();
-  if (!undoEnabled) ctx.globalAlpha = 0.40;
-  ctx.fillStyle = THEME.ink;
-  ctx.fillText('悔棋', undo.x + undo.w / 2, y + h / 2 + 0.5);
-  ctx.restore();
+  const parts = [
+    {
+      rect: newGame,
+      ops: LUCIDE_PLUS,
+      text: label,
+      disabled: false,
+      color: undoEnabled ? 'rgba(42, 39, 35, 0.72)' : THEME.ink,
+    },
+    { rect: undo, ops: LUCIDE_UNDO, text: '悔棋', disabled: !undoEnabled, color: THEME.ink },
+  ];
+  for (const part of parts) {
+    font(ctx, 500, 16, FONT.action);
+    const textWidth = ctx.measureText(part.text).width;
+    const groupWidth = 16 + 8 + textWidth;
+    const startX = part.rect.x + (part.rect.w - groupWidth) / 2;
+    const cy = y + h / 2;
+    ctx.save();
+    if (part.disabled) ctx.globalAlpha = 0.40;
+    drawLucideIcon(ctx, part.ops, startX + 8, cy, part.color);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = part.color;
+    ctx.fillText(part.text, startX + 24, cy + 0.5);
+    ctx.restore();
+  }
 }
 
 

@@ -8,6 +8,7 @@
 - 棋子图形：CC BY-SA 3.0，见 `NOTICE`。
 - Noto Serif SC 字体：SIL OFL 1.1，见 `assets/fonts/OFL.txt`。
 - chess.js：MIT，见 `NOTICE`。
+- Lucide 图标：ISC（部分源自 Feather，MIT），见 `NOTICE` 与 `LICENSES/ISC-Lucide.txt`。
 
 ## 带 Stockfish 的构建
 

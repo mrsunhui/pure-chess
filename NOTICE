@@ -30,3 +30,12 @@
 - 本项目未修改 Stockfish；Worker 桥接层 `wechat/workers/index.js` 为本项目 MIT 代码。
 - 一旦随小游戏分发，必须提供引擎来源、GPLv3 文本与对应源码；检查清单见
   `GPL_COMPLIANCE.md`。许可证放微信发布页/隐私页，不新增游戏内二级页面。
+
+
+## Lucide 图标（操作栏）
+
+- 来源：https://lucide.dev
+- 使用图标：`plus`、`undo-2`
+- 许可：ISC；其中部分源自 Feather 的图标为 MIT
+- 完整文本：`LICENSES/ISC-Lucide.txt`
+- 使用方式：24×24 SVG path 数据内联到 `src/render/board.js`，运行时用 Canvas 描边，线宽按 16px 光学调整。
