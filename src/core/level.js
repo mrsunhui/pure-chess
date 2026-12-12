@@ -49,6 +49,18 @@ export function acplToLevel(acpl) {
   return 1;
 }
 
+/** Placement 3 局后的对称目标：每胜 +0.3，每负 −0.3。 */
+export function placementTarget(startLevel, wins = 0, losses = 0) {
+  return clampLevel(clampLevel(startLevel) + (wins - losses) * 0.3);
+}
+
+/** 3 局结束后把当前档位向对称目标收一半，消除先赢后输的顺序偏差。 */
+export function finishPlacementLevel(level, startLevel, wins = 0, losses = 0, strength = 0.5) {
+  const current = clampLevel(level);
+  const target = placementTarget(startLevel, wins, losses);
+  return clampLevel(current + (target - current) * Math.max(0, Math.min(1, strength)));
+}
+
 /** 1–10 → Stockfish Skill Level 0–20。 */
 export function skillForLevel(level) {
   const l = clampLevel(level);

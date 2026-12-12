@@ -13,6 +13,8 @@ import {
   adjustCplForOpponent,
   winProbability,
   winProbLoss,
+  placementTarget,
+  finishPlacementLevel,
 } from '../src/core/level.js';
 
 test('level 边界与粗映射', () => {
@@ -53,6 +55,15 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'loss', placement: true }), 4.0);
   assert.ok(updateLevel(4, { acpl: 20, outcome: 'draw', placement: true })
     > updateLevel(4, { acpl: 200, outcome: 'draw', placement: true }));
+});
+
+test('placement 对称目标与结束校正', () => {
+  assert.equal(placementTarget(4, 3, 0), 4.9);
+  assert.equal(placementTarget(4, 1, 2), 3.7);
+  assert.equal(placementTarget(4, 1, 1), 4.0);
+  assert.equal(finishPlacementLevel(5.1, 4, 3, 0), 5.0);
+  assert.equal(finishPlacementLevel(4.6, 4, 1, 2), 4.2);
+  assert.equal(finishPlacementLevel(5.4, 4, 3, 0, 1), 4.9);
 });
 
 test('胜率与胜率损失', () => {
