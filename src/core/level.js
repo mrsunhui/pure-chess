@@ -165,20 +165,32 @@ export function winProbLoss(beforeUser, afterAi) {
   return Math.max(0, Math.min(1, before - after));
 }
 
-/** 给 HumanEngine 用的档位参数。 */
+/**
+ * 给 HumanEngine 用的档位参数。
+ *
+ * 1–3 档单独定义，避免 Stockfish 在 depth 4 仍然能靠战术碾压初学者；
+ * 4 档以上继续按 level 连续缩放。
+ */
+const LOW_PROFILES = {
+  1: { depth: 2, movetime: 200, skill: 0 },
+  2: { depth: 3, movetime: 300, skill: 1 },
+  3: { depth: 4, movetime: 400, skill: 3 },
+};
+
 export function profileForLevel(level) {
   const l = clampLevel(level);
   const weakness = 10 - l;
+  const low = LOW_PROFILES[l];
   return {
     level: l,
-    skill: skillForLevel(l),
+    skill: low ? low.skill : skillForLevel(l),
     // 低档不再和 10 档用同样的搜索强度；否则“变简单”只剩随机失误。
-    depth: 4 + Math.round(((l - 1) * 4) / 9),
-    movetime: 300 + (l - 1) * 100,
+    depth: low ? low.depth : 4 + Math.round(((l - 1) * 4) / 9),
+    movetime: low ? low.movetime : 300 + (l - 1) * 100,
     analyzeMs: 1200,
     multipv: 4,
-    temperature: 10 + weakness * 9,
-    maxLoss: 24 + weakness * 28,
-    blunderChance: weakness * 0.012,
+    temperature: low ? 10 + weakness * 11 : 10 + weakness * 9,
+    maxLoss: low ? 24 + weakness * 32 : 24 + weakness * 28,
+    blunderChance: low ? weakness * 0.018 : weakness * 0.012,
   };
 }

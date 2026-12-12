@@ -98,6 +98,11 @@ test('档位参数与终局描述', () => {
   assert.equal(skillForLevel(10), 20);
   assert.equal(profileForLevel(4).multipv, 4);
   assert.ok(profileForLevel(1).maxLoss > profileForLevel(10).maxLoss);
+  assert.equal(profileForLevel(1).depth, 2);
+  assert.equal(profileForLevel(1).movetime, 200);
+  assert.equal(profileForLevel(1).skill, 0);
+  assert.equal(profileForLevel(2).depth, 3);
+  assert.equal(profileForLevel(3).depth, 4);
   assert.equal(outcomeFromResult({ kind: 'checkmate', subtitle: '你获胜了' }), 'win');
   assert.equal(outcomeFromResult({ kind: 'checkmate', subtitle: '你输了' }), 'loss');
   assert.equal(outcomeFromResult({ kind: 'stalemate', subtitle: '逼和' }), 'draw');
