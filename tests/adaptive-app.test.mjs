@@ -201,3 +201,14 @@ test('终局点棋盘只关闭卡片，不重开', () => {
   assert.equal(app.match.isOver, true);
   assert.equal(app.terminalDismissed, true);
 });
+
+test('顶部空白长按显示版本号', async () => {
+  const app = makeApp(LOSS_FEN);
+  const x = app.layout.width / 2;
+  const y = app.layout.safeTop + 10;
+  app._onInput({ type: 'down', x, y });
+  await wait(1300);
+  assert.equal(app.versionVisible, true);
+  app._onInput({ type: 'up', x, y });
+  app._hideVersion();
+});

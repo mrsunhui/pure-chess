@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { build } from 'esbuild';
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
 const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
+const pkg = JSON.parse(await readFile(resolve(ROOT, 'package.json'), 'utf8'));
 
 await rm(DIST, { recursive: true, force: true });
 await mkdir(DIST, { recursive: true });
@@ -23,7 +24,10 @@ await build({
   sourcemap: true,
   minify: false,
   loader: { '.css': 'css' },
-  define: { __STOCKFISH__: JSON.stringify(hasEngine) },
+  define: {
+    __STOCKFISH__: JSON.stringify(hasEngine),
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   logLevel: 'info',
 });
 

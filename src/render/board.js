@@ -563,6 +563,21 @@ function drawThinking(ctx, layout, now) {
   }
 }
 
+function drawVersion(ctx, layout, version, now) {
+  if (!version) return;
+  const age = now - version.at;
+  if (age < 0 || age > 1800) return;
+  const alpha = clamp(Math.min(age / 120, (1800 - age) / 260), 0, 1);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  font(ctx, 500, 10.5, FONT.sans);
+  ctx.fillStyle = THEME.inkSoft;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`灰格国象 · v${version.text}`, layout.width / 2, layout.safeTop + 24);
+  ctx.restore();
+}
+
 function drawTerminal(ctx, layout, terminal, now, appearedAt) {
   const age = appearedAt ? clamp((now - appearedAt) / 160, 0, 1) : 1;
   ctx.save();
@@ -807,6 +822,7 @@ export function render(ctx, view) {
   drawBar(ctx, layout, view);
   if (view.terminal && !view.terminalDismissed) drawTerminal(ctx, layout, view.terminal, now, view.terminalAt);
   else if (view.thinking) drawThinking(ctx, layout, now);
+  drawVersion(ctx, layout, view.version, now);
   drawCaptureFlash(ctx, layout, view.captureFlash, now);
   if (view.promotion) drawPromotionPanel(ctx, layout, view.promotion, now, view.promotionAt);
 }

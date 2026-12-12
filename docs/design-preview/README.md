@@ -58,3 +58,13 @@ B 版纸条边：左右两端自然毛边，上下直边；认输图标与另外
 - `final-ivory-terminal.png`：将军固定红色；
 - `final-ivory-promotion.png`：升变改为暖金；
 - `final-ivory-selected.png`：选中/旗标/禁用态最终效果。
+
+
+## 0.66.6 隐藏版本号
+
+- 顶部空白长按 1.2 秒，显示 `灰格国象 · v0.66.6`；
+- 1.8 秒后自动消失；
+- 不占主界面；
+- 版本由 `package.json` 在构建时注入，避免多处手写。
+
+`final-ivory-version.png`：显示效果。

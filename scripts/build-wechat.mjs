@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { build } from 'esbuild';
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,7 @@ await cp(resolve(ROOT, 'assets/audio/click.wav'), resolve(ROOT, 'wechat/audio/cl
 await cp(resolve(ROOT, 'assets/fonts/terminal-title.ttf'), resolve(ROOT, 'wechat/fonts/terminal-title.ttf'));
 await cp(resolve(ROOT, 'assets/fonts/action-label.ttf'), resolve(ROOT, 'wechat/fonts/action-label.ttf'));
 const hasEngine = existsSync(resolve(ROOT, 'public/engine/stockfish.js'));
+const pkg = JSON.parse(await readFile(resolve(ROOT, 'package.json'), 'utf8'));
 const debug = process.env.PURE_CHESS_DEBUG === '1';
 if (hasEngine) {
   await cp(resolve(ROOT, 'public/engine/stockfish.js'), resolve(ROOT, 'wechat/workers/stockfish.js'));
@@ -50,6 +51,7 @@ await build({
   define: {
     'process.env.NODE_ENV': '"production"',
     __STOCKFISH__: JSON.stringify(hasEngine),
+    __APP_VERSION__: JSON.stringify(pkg.version),
     __PURE_CHESS_DEBUG__: JSON.stringify(debug),
   },
   logLevel: 'info',

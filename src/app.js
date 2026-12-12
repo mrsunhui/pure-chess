@@ -1,4 +1,5 @@
 import { Match, PHASE, describeMoveForAnimation } from './core/match.js';
+import { APP_VERSION } from './version.js';
 import { LocalEngine, randomMove } from './core/ai.js';
 import { computeLayout, hitTest, pointInRect, promotionHit, render, squareAt } from './render/board.js';
 import {
@@ -44,6 +45,10 @@ export class App {
     this.captureFlash = null;
     this.terminalAt = null;
     this.terminalDismissed = false;
+    this.versionPressTimer = null;
+    this.versionHideTimer = null;
+    this.versionVisible = false;
+    this.versionAt = 0;
     this.promotionAt = null;
     this.aiToken = 0;
     this.pendingPromotion = null;
@@ -174,6 +179,7 @@ export class App {
       drag: this.drag,
       pressedControl: this.pressedControl,
       confirmResign: this.confirmResign,
+      version: this.versionVisible ? { text: APP_VERSION, at: this.versionAt } : null,
       staticLayer: this.staticLayer,
     });
   }
@@ -190,7 +196,13 @@ export class App {
         control: null,
         origin: 'none',
       };
+      this._endVersionPress();
       const hit = hitTest(this.layout, event.x, event.y, terminal);
+      if (hit.type === 'none' && !this.pendingPromotion && this._isTopBlank(event.x, event.y)) {
+        this.pointer.versionPress = true;
+        this._startVersionPress();
+        return;
+      }
       if (hit.type === 'square') this.pointer.origin = 'board';
       else if (hit.type === 'new' || hit.type === 'undo' || hit.type === 'resign') this.pointer.origin = 'control';
       if (hit.type !== 'resign') this._cancelResignConfirm();
@@ -227,6 +239,14 @@ export class App {
 
     if (event.type === 'move') {
       if (!this.pointer) return;
+      if (this.pointer.versionPress) {
+        const distance = Math.hypot(event.x - this.pointer.startX, event.y - this.pointer.startY);
+        if (distance > 10) {
+          this.pointer.versionPress = false;
+          this._endVersionPress();
+        }
+        return;
+      }
       if (this.pressedControl) {
         const target = this._controlRect(this.pressedControl);
         if (!target || !pointInRect(target, event.x, event.y)) {
@@ -256,9 +276,12 @@ export class App {
       const control = this.pressedControl;
       const startedOnControl = this.pointer?.control || null;
       const origin = this.pointer?.origin || 'none';
+      const versionPress = this.pointer?.versionPress === true;
       this.pointer = null;
       this.pressedControl = null;
+      this._endVersionPress();
       this.dirty = true;
+      if (versionPress) return;
       if (control) {
         const target = this._controlRect(control);
         if (target && pointInRect(target, event.x, event.y)) {
@@ -297,11 +320,54 @@ export class App {
     }
 
     if (event.type === 'cancel') {
+      this._endVersionPress();
       this.pointer = null;
       this.drag = null;
       this.pressedControl = null;
       this.dirty = true;
     }
+  }
+
+  _isTopBlank(x, y) {
+    const top = this.layout.safeTop + 6;
+    return x >= 0 && x <= this.layout.width && y >= top && y < this.layout.board.y - 4;
+  }
+
+  _startVersionPress() {
+    this._endVersionPress();
+    this.versionPressTimer = setTimeout(() => {
+      this.versionPressTimer = null;
+      this._showVersion();
+    }, 1200);
+  }
+
+  _endVersionPress() {
+    if (this.versionPressTimer != null) {
+      clearTimeout(this.versionPressTimer);
+      this.versionPressTimer = null;
+    }
+  }
+
+  _showVersion() {
+    if (this.versionHideTimer != null) clearTimeout(this.versionHideTimer);
+    this.versionVisible = true;
+    this.versionAt = this.platform.now();
+    this.dirty = true;
+    this.versionHideTimer = setTimeout(() => {
+      this.versionHideTimer = null;
+      this.versionVisible = false;
+      this.dirty = true;
+    }, 1800);
+  }
+
+  _hideVersion() {
+    this._endVersionPress();
+    if (this.versionHideTimer != null) {
+      clearTimeout(this.versionHideTimer);
+      this.versionHideTimer = null;
+    }
+    this.versionVisible = false;
+    this.dirty = true;
   }
 
   _controlRect(name) {
@@ -546,6 +612,7 @@ export class App {
   }
 
   _reset() {
+    this._hideVersion();
     this._cancelResignConfirm();
     this.terminalDismissed = false;
     this.aiToken += 1;
@@ -731,6 +798,7 @@ export class App {
   }
 
   _onHide() {
+    this._hideVersion();
     this._cancelResignConfirm();
     this._persist();
     this.pointer = null;

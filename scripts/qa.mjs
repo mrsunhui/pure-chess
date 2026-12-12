@@ -165,6 +165,20 @@ try {
   check(s.over === true && s.result?.kind === 'checkmate', '将死局面自动进入终局');
   await page.screenshot({ path: resolve(QA, '06-checkmate.png') });
 
+  const versionPage = await newPage(390, 844, 2);
+  const versionLayout = await layout(versionPage.page);
+  await versionPage.page.mouse.move(versionLayout.width / 2, versionLayout.safeTop + 10);
+  await versionPage.page.mouse.down();
+  await versionPage.page.waitForTimeout(1300);
+  check(
+    await versionPage.page.evaluate(() => window.__pureChess.versionVisible === true),
+    '顶部空白长按显示版本号',
+  );
+  await versionPage.page.mouse.up();
+  await versionPage.page.screenshot({ path: resolve(QA, '18-version.png') });
+  check(versionPage.errors.length === 0, `版本手势无脚本错误（${versionPage.errors.join(' | ') || '0'}）`);
+  await versionPage.page.close();
+
   const l3 = await layout(page);
   await page.mouse.click(l3.board.x + l3.board.size / 2, l3.board.y + l3.board.size / 2);
   await page.waitForTimeout(150);
