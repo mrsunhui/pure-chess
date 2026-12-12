@@ -13,6 +13,7 @@ import {
   updateLevel,
   winProbLoss,
   finishPlacementLevel,
+  constrainReviewLevel,
 } from './core/level.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -581,7 +582,7 @@ export class App {
     }
   }
 
-  _scheduleReview(placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false) {
+  _scheduleReview(placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false, outcome = 'draw') {
     if (typeof this.engine.analyzePosition !== 'function') return;
     const candidates = this.reviewMoves.filter((move) => move.ply > 6);
     if (candidates.length < 3) return;
@@ -592,11 +593,11 @@ export class App {
     });
     const token = ++this.reviewToken;
     setTimeout(() => {
-      if (token === this.reviewToken) this._reviewGame(token, sampled, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview);
+      if (token === this.reviewToken) this._reviewGame(token, sampled, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview, outcome);
     }, 700);
   }
 
-  async _reviewGame(token, moves, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false) {
+  async _reviewGame(token, moves, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false, outcome = 'draw') {
     const cplSamples = [];
     const winLosses = [];
     for (const move of moves) {
@@ -627,8 +628,8 @@ export class App {
       outcome: 'draw',
       placement,
     });
-    const delta = candidate - this.level;
-    const next = clampLevel(this.level + Math.max(-remaining, Math.min(remaining, delta)));
+    const limited = clampLevel(this.level + Math.max(-remaining, Math.min(remaining, candidate - this.level)));
+    const next = constrainReviewLevel(limited, levelAtEnd, outcome);
     if (next !== this.level) {
       this.level = next;
       this.platform.storage?.set(LEVEL_KEY, next);
@@ -673,7 +674,7 @@ export class App {
     if (placement && this.placementGames === PLACEMENT_GAMES) {
       this._finishPlacement();
     }
-    this._scheduleReview(placement, this.level, levelBeforeGame, placement && this.placementGames === PLACEMENT_GAMES);
+    this._scheduleReview(placement, this.level, levelBeforeGame, placement && this.placementGames === PLACEMENT_GAMES, outcome);
   }
 
   _persist() {

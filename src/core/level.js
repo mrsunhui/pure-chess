@@ -49,6 +49,18 @@ export function acplToLevel(acpl) {
   return 1;
 }
 
+/**
+ * 复盘修正不能反转本局胜负方向：
+ * 胜局只能持平或继续上升，负局只能持平或继续下降，和局不调整。
+ */
+export function constrainReviewLevel(candidate, levelAtEnd, outcome) {
+  const end = clampLevel(levelAtEnd);
+  const next = clampLevel(candidate);
+  if (outcome === 'win') return Math.max(next, end);
+  if (outcome === 'loss') return Math.min(next, end);
+  return end;
+}
+
 /** Placement 3 局后的对称目标：每胜 +0.3，每负 −0.3。 */
 export function placementTarget(startLevel, wins = 0, losses = 0) {
   return clampLevel(clampLevel(startLevel) + (wins - losses) * 0.3);

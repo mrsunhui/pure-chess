@@ -15,6 +15,7 @@ import {
   winProbLoss,
   placementTarget,
   finishPlacementLevel,
+  constrainReviewLevel,
 } from '../src/core/level.js';
 
 test('level 边界与粗映射', () => {
@@ -64,6 +65,14 @@ test('placement 对称目标与结束校正', () => {
   assert.equal(finishPlacementLevel(5.1, 4, 3, 0), 5.0);
   assert.equal(finishPlacementLevel(4.6, 4, 1, 2), 4.2);
   assert.equal(finishPlacementLevel(5.4, 4, 3, 0, 1), 4.9);
+});
+
+test('复盘修正不能反转胜负方向', () => {
+  assert.equal(constrainReviewLevel(4.7, 4.4, 'loss'), 4.4);
+  assert.equal(constrainReviewLevel(4.0, 4.4, 'loss'), 4.0);
+  assert.equal(constrainReviewLevel(4.2, 4.5, 'win'), 4.5);
+  assert.equal(constrainReviewLevel(4.9, 4.5, 'win'), 4.9);
+  assert.equal(constrainReviewLevel(5.0, 4.5, 'draw'), 4.5);
 });
 
 test('胜率与胜率损失', () => {
