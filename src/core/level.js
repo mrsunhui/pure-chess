@@ -121,6 +121,26 @@ export function reliableAverageCpl(samples, min = MIN_CPL_SAMPLES) {
   return averageCpl(samples);
 }
 
+
+/** cp（行棋方视角）→ 胜率。只用于复盘质量，不是 Elo。 */
+export function winProbability(cp) {
+  if (!Number.isFinite(cp)) return null;
+  const clamped = Math.max(-1200, Math.min(1200, cp));
+  return 1 / (1 + 10 ** (-clamped / 400));
+}
+
+/**
+ * 一步棋的胜率损失：走子前是玩家视角，走子后是 AI 视角。
+ * 返回 0–1；越大表示这步越差。
+ */
+export function winProbLoss(beforeUser, afterAi) {
+  if (!Number.isFinite(beforeUser) || !Number.isFinite(afterAi)) return null;
+  const before = winProbability(beforeUser);
+  const after = winProbability(-afterAi);
+  if (before == null || after == null) return null;
+  return Math.max(0, Math.min(1, before - after));
+}
+
 /** 给 HumanEngine 用的档位参数。 */
 export function profileForLevel(level) {
   const l = clampLevel(level);

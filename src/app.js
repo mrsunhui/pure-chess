@@ -11,6 +11,7 @@ import {
   cplFromScores,
   outcomeFromResult,
   updateLevel,
+  winProbLoss,
 } from './core/level.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -47,6 +48,9 @@ export class App {
     this.pendingBefore = null;
     this.cplSamples = [];
     this.lastPairHadSample = false;
+    this.reviewMoves = [];
+    this.reviewToken = 0;
+    this.lastReview = null;
     this.gameFinalized = false;
     this.level = this._loadLevel();
     this.placementGames = this._loadPlacement();
@@ -98,6 +102,7 @@ export class App {
         const value = averageCpl(this.cplSamples);
         return value == null ? null : Math.round(value);
       })(),
+      lastReview: this.lastReview,
     };
   }
 
@@ -334,11 +339,17 @@ export class App {
     this.analysisToken += 1;
 
     this.pendingPromotion = null;
+    const reviewFen = this.match.fen;
     const result = this.match.move(from, to, promotion);
     if (!result) {
       this.pendingBefore = null;
       return;
     }
+    this.reviewMoves.push({
+      fenBefore: reviewFen,
+      fenAfter: this.match.fen,
+      ply: this.match.plyCount,
+    });
     // 停掉用户回合的后台分析，避免它占着 UCI 队列拖慢下一步 AI。
     this.engine.cancel?.();
     this._afterMove(result.move);
@@ -458,6 +469,7 @@ export class App {
     if (this.match.undo()) {
       this.dirty = true;
       if (this.lastPairHadSample) this.cplSamples.pop();
+      this.reviewMoves.pop();
       this.lastPairHadSample = false;
       this.gameFinalized = false;
       this._persist();
@@ -488,6 +500,9 @@ export class App {
     this.pendingBefore = null;
     this.cplSamples = [];
     this.lastPairHadSample = false;
+    this.reviewMoves = [];
+    this.reviewToken = 0;
+    this.lastReview = null;
     this.gameFinalized = false;
     this.match.reset();
     this.dirty = true;
@@ -529,13 +544,61 @@ export class App {
       });
   }
 
+  _scheduleReview(placement, levelAtEnd) {
+    if (typeof this.engine.analyzePosition !== 'function') return;
+    const candidates = this.reviewMoves.filter((move) => move.ply > 6);
+    if (candidates.length < 3) return;
+    const count = Math.min(12, candidates.length);
+    const sampled = Array.from({ length: count }, (_, i) => {
+      const index = count === 1 ? 0 : Math.round((i * (candidates.length - 1)) / (count - 1));
+      return candidates[index];
+    });
+    const token = ++this.reviewToken;
+    setTimeout(() => {
+      if (token === this.reviewToken) this._reviewGame(token, sampled, placement, levelAtEnd);
+    }, 700);
+  }
+
+  async _reviewGame(token, moves, placement, levelAtEnd) {
+    const cplSamples = [];
+    const winLosses = [];
+    for (const move of moves) {
+      if (token !== this.reviewToken) return;
+      const before = await this.engine.analyzePosition(move.fenBefore, { depth: 6, movetime: 300 });
+      if (token !== this.reviewToken) return;
+      const after = await this.engine.analyzePosition(move.fenAfter, { depth: 6, movetime: 300 });
+      if (token !== this.reviewToken) return;
+      if (!Number.isFinite(before) || !Number.isFinite(after)) continue;
+      const cpl = adjustCplForOpponent(cplFromScores(before, after), levelAtEnd);
+      if (cpl != null) cplSamples.push(cpl);
+      const loss = winProbLoss(before, after);
+      if (loss != null) winLosses.push(loss);
+    }
+    const acpl = reliableAverageCpl(cplSamples);
+    if (token !== this.reviewToken || acpl == null) return;
+    const winLoss = winLosses.length
+      ? winLosses.reduce((sum, value) => sum + value, 0) / winLosses.length
+      : null;
+    this.lastReview = { acpl: Math.round(acpl), winLoss };
+    const next = updateLevel(this.level, {
+      acpl,
+      outcome: 'draw',
+      placement,
+    });
+    if (next !== this.level) {
+      this.level = next;
+      this.platform.storage?.set(LEVEL_KEY, next);
+      this.engine.setLevel?.(next);
+    }
+  }
+
   _finalizeGame() {
     if (!this.match.isOver || this.gameFinalized) return;
     this.gameFinalized = true;
-    const acpl = reliableAverageCpl(this.cplSamples);
     const placement = this.placementGames < PLACEMENT_GAMES;
+    const levelAtEnd = this.level;
     const next = updateLevel(this.level, {
-      acpl,
+      acpl: null,
       outcome: outcomeFromResult(this.match.result),
       placement,
     });
@@ -548,6 +611,7 @@ export class App {
       this.platform.storage?.set(LEVEL_KEY, next);
       this.engine.setLevel?.(next);
     }
+    this._scheduleReview(placement, levelAtEnd);
   }
 
   _persist() {
@@ -560,6 +624,7 @@ export class App {
       ...session,
       cplSamples: this.cplSamples,
       lastPairHadSample: this.lastPairHadSample,
+      reviewMoves: this.reviewMoves,
     });
   }
 
@@ -580,6 +645,9 @@ export class App {
       ? data.cplSamples.filter(Number.isFinite).slice(-120)
       : [];
     this.lastPairHadSample = Boolean(data.lastPairHadSample);
+    this.reviewMoves = Array.isArray(data.reviewMoves)
+      ? data.reviewMoves.filter((m) => m && typeof m.fenBefore === 'string' && typeof m.fenAfter === 'string').slice(-160)
+      : [];
     this.gameFinalized = this.match.isOver;
     if (this.match.isAiTurn) {
       this.thinking = true;

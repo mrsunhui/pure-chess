@@ -49,9 +49,9 @@ export class DeferredEngine {
     this.fallback.cancel?.();
   }
 
-  analyzePosition(fen) {
+  analyzePosition(fen, options) {
     if (typeof this.active.analyzePosition !== 'function') return Promise.resolve(null);
-    return this.active.analyzePosition(fen);
+    return this.active.analyzePosition(fen, options);
   }
 
   dispose() {

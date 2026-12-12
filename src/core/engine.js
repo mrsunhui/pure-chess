@@ -28,11 +28,11 @@ export class FallbackEngine {
     this.fallback.cancel?.();
   }
 
-  analyzePosition(fen) {
+  analyzePosition(fen, options) {
     if (!this.primaryAlive || typeof this.primary.analyzePosition !== 'function') {
       return Promise.resolve(null);
     }
-    return this.primary.analyzePosition(fen);
+    return this.primary.analyzePosition(fen, options);
   }
 
   async chooseMove(fen, context) {

@@ -124,12 +124,12 @@ export class HumanEngine {
    * 用户回合的后台分析：返回用户视角（行棋方视角）的最优评分。
    * 和 AI 搜索共用同一个 Worker 队列；用户想得久就有结果，想得快就跳过。
    */
-  async analyzePosition(fen) {
+  async analyzePosition(fen, { depth = this.profile.depth, movetime = this.profile.analyzeMs } = {}) {
     if (!this.engine?.search) return null;
     try {
       const result = await this.engine.search(fen, {
-        depth: this.profile.depth,
-        movetime: this.profile.analyzeMs,
+        depth,
+        movetime,
         multipv: 1,
       });
       const best = result?.candidates?.[0];

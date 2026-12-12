@@ -11,6 +11,8 @@ import {
   skillForLevel,
   updateLevel,
   adjustCplForOpponent,
+  winProbability,
+  winProbLoss,
 } from '../src/core/level.js';
 
 test('level 边界与粗映射', () => {
@@ -50,6 +52,15 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'win', placement: true }), 4.6);
   assert.ok(updateLevel(4, { acpl: 20, outcome: 'draw', placement: true })
     > updateLevel(4, { acpl: 200, outcome: 'draw', placement: true }));
+});
+
+test('胜率与胜率损失', () => {
+  assert.equal(winProbability(0), 0.5);
+  assert.ok(winProbability(200) > 0.5);
+  assert.ok(winProbability(-200) < 0.5);
+  assert.equal(winProbLoss(0, 0), 0);
+  assert.ok(winProbLoss(200, 200) > 0);
+  assert.equal(winProbLoss(null, 0), null);
 });
 
 test('对手强度修正把 CPL 折算回 level 4 基准', () => {
