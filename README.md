@@ -18,7 +18,7 @@
 - **固定落子音**：落子/吃子时播放一个很短的木质点击声；无音效设置，音量/静音交系统。
 - **自适应搜索深度**：微信端按设备 benchmark 选 depth 6/7/8；CPL 分析同步使用同一深度。
 - **Stockfish AI**：执行过 `engine:install` 后默认使用单线程 asm.js Stockfish；引擎在 Worker 分包里，启动后台预下载，未就绪时先用本地陪练，就绪后自动切换。
-- **隐藏自适应**：内部维护 1–10 档，用户永远看不到；CPL 先按对手档位折算回 level 4；首个有 ≥3 个可靠样本的对局快速定位，之后按 0.55/0.45 平滑更新，下一局生效。没有可靠样本的局只按胜负轻推，不消耗定位局。
+- **隐藏自适应**：内部维护 1–10 档，用户永远看不到；前 3 局 placement，胜负为主信号，局末最多复盘 12 个玩家回合；CPL 只做有限修正，不能反转本局胜负方向。档位在下一局生效。
 - **人类失误层**：Stockfish `MultiPV 4` + cp 损失温度采样 + 前两手小开局库，减少「引擎味」。
 - **AI 升变策略**：默认升后；升后会逼和/和棋时改升车/象/马，升马能直接将死时升马，不随机炫技。
 - **稳定性**：可取消旧搜索；CPL 样本随对局一起存档；Stockfish 不可用时本地档位仍然生效。
@@ -67,7 +67,7 @@ npm run build:wechat
 
 > **已在微信开发者工具里实测**：Canvas、触摸走子、新对局重置、升变四子面板、Worker 分包预下载、`uciok`/`readyok` 和 220ms 分析搜索均通过。开发者工具里 UCI 首次就绪约 **5.3s**（含分包/Worker 初始化），第二次约 **0.9s**；这段时间用本地陪练，不阻塞棋盘。**真机与真实网络仍未验证**。实测记录见 [`docs/wechat-runtime.md`](docs/wechat-runtime.md)。
 
-隐藏档位/CPL/人类失误层的公式、局限与校准计划见 [`docs/m4-matching.md`](docs/m4-matching.md)；虚拟玩家压力测试见 [`docs/m4-calibration.md`](docs/m4-calibration.md)。
+隐藏档位/CPL/人类失误层的公式、局限与校准计划见 [`docs/m4-matching.md`](docs/m4-matching.md)；虚拟玩家压力测试见 [`docs/m4-calibration.md`](docs/m4-calibration.md)；自适应对手的测试矩阵、指标和当前记录见 [`docs/adaptive-test-plan.md`](docs/adaptive-test-plan.md)。
 
 升变面板预览：
 
