@@ -160,3 +160,8 @@ if (typeof __PURE_CHESS_DEBUG__ !== 'undefined' && __PURE_CHESS_DEBUG__) {
   globalThis.__pureChess = app;
 }
 app.start();
+
+// 首帧后上报启动完成场景，云测试才能统计“游戏可交互耗时”。
+if (typeof wx.reportScene === 'function') {
+  setTimeout(() => wx.reportScene({ sceneId: 7 }), 0);
+}

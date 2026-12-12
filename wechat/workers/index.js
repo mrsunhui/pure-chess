@@ -32,6 +32,12 @@
   if (typeof g.onmessage === 'undefined') g.onmessage = function () {};
   if (typeof g.onerror === 'undefined') g.onerror = function () {};
 
+  // CommonJS 包装器里的 arguments 是 [exports, require, module, ...]。
+  // stockfish.js 的 Emscripten 启动代码会优先读取全局 scriptArgs，缺失时
+  // 才回退到 arguments；iOS 上会把包装器参数当成 CLI 参数传给 callMain，
+  // 最终在 lengthBytesUTF8 里对对象调用 charCodeAt。
+  g.scriptArgs = [];
+
   require('./stockfish.js');
 
   var engineOnMessage = g.onmessage;

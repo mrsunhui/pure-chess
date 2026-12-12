@@ -97,3 +97,8 @@ Canvas 渲染、触摸坐标、新对局重置、悔棋、AI 落子、升变四�
 ## iOS Worker JSError 修复（0.49.0）
 
 云测试在 iPhone 11 / 15 Pro 上出现 `Can't find variable: onmessage`。根因是 `stockfish.js` 顶层直接给未声明的 `onmessage` 赋值；iOS JavaScriptCore 在 worker 模块环境里会抛 ReferenceError。桥接层现在在 `require('./stockfish.js')` 之前先建立 `globalThis.onmessage` / `onerror` 占位属性，再由 stockfish 覆盖为真实处理器。需要重新上传并做云测试确认。
+
+
+## stockfish callMain JSError 修复（0.50.0）
+
+0.49.0 云测试推进到下一层：iOS 上 `callMain` 把 CommonJS 包装器的 `arguments` 当成 CLI 参数，`lengthBytesUTF8` 对对象调用 `charCodeAt` 报错。Worker 桥接层在 require stockfish 前设置 `globalThis.scriptArgs = []`，Emscripten 会优先使用它，不再回退到 `arguments`。同时在首帧后调用 `wx.reportScene({ sceneId: 7 })` 补上“游戏可交互耗时”数据。
