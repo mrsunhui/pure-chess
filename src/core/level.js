@@ -13,6 +13,7 @@ export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 10;
 export const INITIAL_LEVEL = 4;
 export const PLACEMENT_GAMES = 3;
+export const PROVISIONAL_GAMES = 8;
 export const CPL_REFERENCE_LEVEL = 4;
 export const MIN_CPL_SAMPLES = 3;
 
@@ -61,12 +62,12 @@ export function constrainReviewLevel(candidate, levelAtEnd, outcome) {
   return end;
 }
 
-/** Placement 3 局后的对称目标：每胜 +0.3，每负 −0.3。 */
+/** Placement 3 局后的对称目标：每胜 +0.45，每负 −0.45。 */
 export function placementTarget(startLevel, wins = 0, losses = 0) {
-  return clampLevel(clampLevel(startLevel) + (wins - losses) * 0.3);
+  return clampLevel(clampLevel(startLevel) + (wins - losses) * 0.45);
 }
 
-/** 3 局结束后把当前档位向对称目标收一半，消除先赢后输的顺序偏差。 */
+/** 3 局结束后把当前档位向对称目标收 75%，消除先赢后输的顺序偏差。 */
 export function finishPlacementLevel(level, startLevel, wins = 0, losses = 0, strength = 0.5) {
   const current = clampLevel(level);
   const target = placementTarget(startLevel, wins, losses);
@@ -86,9 +87,11 @@ export function skillForLevel(level) {
  * CPL 只做有上限的修正，不能再单独把档位撑住。
  * 前 3 局是 placement：步长更大，但仍设单局上限。
  */
-export function updateLevel(level, { acpl = null, outcome = 'draw', placement = false } = {}) {
+export function updateLevel(level, { acpl = null, outcome = 'draw', placement = false, provisional = false } = {}) {
   const current = clampLevel(level);
-  const base = placement ? 0.3 : 0.2;
+  // 初始 8 局（含 placement）用更大的 K，让 4.0 更快接近 2.x/6.x；
+  // 第 9 局开始回到常规步长，避免均衡附近来回跳。
+  const base = placement ? 0.3 : provisional ? 0.3 : 0.2;
   let delta = 0;
   if (outcome === 'win') delta += base;
   else if (outcome === 'loss') delta -= base;
@@ -103,7 +106,7 @@ export function updateLevel(level, { acpl = null, outcome = 'draw', placement = 
     }
   }
 
-  const cap = placement ? 0.6 : 0.35;
+  const cap = placement ? 0.6 : provisional ? 0.4 : 0.35;
   delta = Math.max(-cap, Math.min(cap, delta));
   return clampLevel(current + delta);
 }

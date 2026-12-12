@@ -46,6 +46,9 @@ test('CPL 合并与胜负平滑', () => {
   assert.equal(updateLevel(4, { acpl: null, outcome: 'draw' }), 4.0);
   assert.equal(updateLevel(4, { acpl: null, outcome: 'win', placement: true }), 4.3);
   assert.equal(updateLevel(4, { acpl: null, outcome: 'loss', placement: true }), 3.7);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'win', provisional: true }), 4.3);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'loss', provisional: true }), 3.7);
+  assert.equal(updateLevel(4, { acpl: null, outcome: 'draw', provisional: true }), 4.0);
 
   // CPL 只做有限修正，不压过胜负。
   assert.equal(updateLevel(4, { acpl: 100, outcome: 'draw' }), 4.2);
@@ -59,12 +62,12 @@ test('CPL 合并与胜负平滑', () => {
 });
 
 test('placement 对称目标与结束校正', () => {
-  assert.equal(placementTarget(4, 3, 0), 4.9);
-  assert.equal(placementTarget(4, 1, 2), 3.7);
+  assert.equal(placementTarget(4, 3, 0), 5.4);
+  assert.equal(placementTarget(4, 1, 2), 3.6);
   assert.equal(placementTarget(4, 1, 1), 4.0);
-  assert.equal(finishPlacementLevel(5.1, 4, 3, 0), 5.0);
-  assert.equal(finishPlacementLevel(4.6, 4, 1, 2), 4.2);
-  assert.equal(finishPlacementLevel(5.4, 4, 3, 0, 1), 4.9);
+  assert.equal(finishPlacementLevel(5.1, 4, 3, 0), 5.3);
+  assert.equal(finishPlacementLevel(4.6, 4, 1, 2), 4.1);
+  assert.equal(finishPlacementLevel(5.4, 4, 3, 0, 1), 5.4);
 });
 
 test('复盘修正不能反转胜负方向', () => {

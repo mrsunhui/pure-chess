@@ -112,7 +112,7 @@ test('3 胜 placement 复盘后落在对称目标', async () => {
     if (i < 2) app._reset();
   }
   assert.equal(app.placementGames, 3);
-  assert.equal(app.level, 4.9);
+  assert.equal(app.level, 5.4);
 });
 
 test('重复 finalize 只结算一次，不重复复盘', async () => {

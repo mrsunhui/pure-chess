@@ -4,6 +4,7 @@ import { computeLayout, hitTest, pointInRect, promotionHit, render, squareAt } f
 import {
   INITIAL_LEVEL,
   PLACEMENT_GAMES,
+  PROVISIONAL_GAMES,
   adjustCplForOpponent,
   reliableAverageCpl,
   clampLevel,
@@ -23,6 +24,7 @@ const PLACEMENT_WINS_KEY = 'placementWins';
 const PLACEMENT_LOSSES_KEY = 'placementLosses';
 const PLACEMENT_DRAWS_KEY = 'placementDraws';
 const PLACEMENT_START_KEY = 'placementStart';
+const GAMES_KEY = 'gamesPlayed';
 
 /**
  * 把平台、对局、AI、渲染粘在一起。
@@ -56,6 +58,7 @@ export class App {
     this.gameFinalized = false;
     this.level = this._loadLevel();
     this.placementGames = this._loadPlacement();
+    this.gamesPlayed = this._loadNumber(GAMES_KEY);
     this.placementWins = this._loadNumber(PLACEMENT_WINS_KEY);
     this.placementLosses = this._loadNumber(PLACEMENT_LOSSES_KEY);
     this.placementDraws = this._loadNumber(PLACEMENT_DRAWS_KEY);
@@ -584,7 +587,7 @@ export class App {
     return Number.isFinite(value) ? clampLevel(value) : null;
   }
 
-  _finishPlacement(strength = 0.5) {
+  _finishPlacement(strength = 0.75) {
     if (this.placementStartLevel == null) return;
     const next = finishPlacementLevel(
       this.level,
@@ -600,7 +603,7 @@ export class App {
     }
   }
 
-  _scheduleReview(placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false, outcome = 'draw') {
+  _scheduleReview(placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false, outcome = 'draw', provisional = false) {
     if (typeof this.engine.analyzePosition !== 'function') return;
     const candidates = this.reviewMoves.filter((move) => move.ply > 6);
     if (candidates.length < 3) return;
@@ -611,11 +614,11 @@ export class App {
     });
     const token = ++this.reviewToken;
     setTimeout(() => {
-      if (token === this.reviewToken) this._reviewGame(token, sampled, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview, outcome);
+      if (token === this.reviewToken) this._reviewGame(token, sampled, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview, outcome, provisional);
     }, 700);
   }
 
-  async _reviewGame(token, moves, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false, outcome = 'draw') {
+  async _reviewGame(token, moves, placement, levelAtEnd, levelBeforeGame, finishPlacementAfterReview = false, outcome = 'draw', provisional = false) {
     const cplSamples = [];
     const winLosses = [];
     for (const move of moves) {
@@ -643,7 +646,7 @@ export class App {
       : null;
     this.lastReview = { acpl: Math.round(acpl), winLoss };
     // 即时胜负更新和复盘修正合起来不能突破单局上限。
-    const cap = placement ? 0.6 : 0.35;
+    const cap = placement ? 0.6 : provisional ? 0.4 : 0.35;
     const used = Math.abs(levelAtEnd - levelBeforeGame);
     const remaining = Math.max(0, cap - used);
     if (remaining <= 0) return;
@@ -651,6 +654,7 @@ export class App {
       acpl,
       outcome: 'draw',
       placement,
+      provisional,
     });
     const limited = clampLevel(this.level + Math.max(-remaining, Math.min(remaining, candidate - this.level)));
     const next = constrainReviewLevel(limited, levelAtEnd, outcome);
@@ -667,6 +671,7 @@ export class App {
     if (!this.match.isOver || this.gameFinalized) return;
     this.gameFinalized = true;
     const placement = this.placementGames < PLACEMENT_GAMES;
+    const provisional = !placement && this.gamesPlayed < PROVISIONAL_GAMES;
     const levelBeforeGame = this.level;
     const outcome = outcomeFromResult(this.match.result);
     if (placement) {
@@ -685,11 +690,14 @@ export class App {
       acpl: null,
       outcome,
       placement,
+      provisional,
     });
     if (placement) {
       this.placementGames = Math.min(PLACEMENT_GAMES, this.placementGames + 1);
       this.platform.storage?.set(PLACEMENT_KEY, this.placementGames);
     }
+    this.gamesPlayed += 1;
+    this.platform.storage?.set(GAMES_KEY, this.gamesPlayed);
     if (next !== this.level) {
       this.level = next;
       this.platform.storage?.set(LEVEL_KEY, next);
@@ -698,7 +706,7 @@ export class App {
     if (placement && this.placementGames === PLACEMENT_GAMES) {
       this._finishPlacement();
     }
-    this._scheduleReview(placement, this.level, levelBeforeGame, placement && this.placementGames === PLACEMENT_GAMES, outcome);
+    this._scheduleReview(placement, this.level, levelBeforeGame, placement && this.placementGames === PLACEMENT_GAMES, outcome, provisional);
   }
 
   _persist() {
