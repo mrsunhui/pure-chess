@@ -124,3 +124,18 @@ test('placement 三局仍是一个 block：第 4 局开始才应用 placement �
   assert.equal(levels.at(-1), app.level);
   assert.equal(app.blockGames, 0);
 });
+
+test('block 中途重启：active 不变，pending 和 blockGames 保留', () => {
+  const { app, storage } = makeApp();
+  finishWin(app);
+  finishWin(app);
+  const pending = app.pendingLevel;
+  assert.equal(app.blockGames, 2);
+
+  const engine = { name: 'fake', setLevel: () => {}, cancel() {} };
+  const platform = { width: 390, height: 844, ctx: null, storage, now: () => 0, vibrate: () => {} };
+  const restored = new App(platform, { engine });
+  assert.equal(restored.level, 4);
+  assert.equal(restored.pendingLevel, pending);
+  assert.equal(restored.blockGames, 2);
+});

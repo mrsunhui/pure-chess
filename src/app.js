@@ -547,7 +547,12 @@ export class App {
 
     // Tactical floor: mate-in-one / obvious free capture must not be hidden by sampling.
     // 战术底线：一步杀/明显自由吃子不能被随机采样掩盖。
-    let best = findTacticalFloor(fen);
+    let best = null;
+    try {
+      best = findTacticalFloor(fen);
+    } catch {
+      best = null;
+    }
     if (!best) {
       try {
         best = await this.engine.chooseMove(fen, {
