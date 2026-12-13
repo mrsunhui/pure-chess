@@ -11,6 +11,7 @@
 import { Match, PHASE, describeMoveForAnimation } from './core/match.js';
 import { APP_VERSION } from './version.js';
 import { LocalEngine, randomMove } from './core/ai.js';
+import { findTacticalFloor } from './core/tactical-floor.js';
 import { computeLayout, hitTest, pointInRect, promotionHit, render, squareAt } from './render/board.js';
 import {
   INITIAL_LEVEL,
@@ -533,15 +534,19 @@ export class App {
     await sleep(160);
     if (token !== this.aiToken || !this.match.isAiTurn) return;
 
-    let best = null;
-    try {
-      best = await this.engine.chooseMove(fen, {
-        ply: this.match.plyCount,
-        lastMove: this.match.lastMove,
-        history: this.match.history.map((move) => move.san),
-      });
-    } catch {
-      best = null;
+    // Tactical floor: mate-in-one / obvious free capture must not be hidden by sampling.
+    // 战术底线：一步杀/明显自由吃子不能被随机采样掩盖。
+    let best = findTacticalFloor(fen);
+    if (!best) {
+      try {
+        best = await this.engine.chooseMove(fen, {
+          ply: this.match.plyCount,
+          lastMove: this.match.lastMove,
+          history: this.match.history.map((move) => move.san),
+        });
+      } catch {
+        best = null;
+      }
     }
     if (token !== this.aiToken || !this.match.isAiTurn) return;
 
