@@ -1,6 +1,6 @@
 {
   "name": "pure-chess",
-  "version": "0.66.6",
+  "version": "0.66.7",
   "private": true,
   "type": "module",
   "description": "灰格国象 · 微信小游戏与 Web 原型",
