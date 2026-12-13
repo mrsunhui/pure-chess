@@ -46,7 +46,6 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
   const barX = Math.round((width - barWidth) / 2);
   const actionY = boardY + boardSize + actionGap;
   const third = Math.round(barWidth / 3);
-  const half = barWidth / 2;
 
   return {
     width,
@@ -64,9 +63,8 @@ export function computeLayout(width, height, safeTop = 0, safeBottom = 0) {
     newGame: { x: barX, y: actionY, w: third, h: actionHeight },
     resign: { x: barX + third, y: actionY, w: third, h: actionHeight },
     undo: { x: barX + third * 2, y: actionY, w: barWidth - third * 2, h: actionHeight },
-    // 终局仍用两区：再来一局 | 悔棋
-    terminalNewGame: { x: barX, y: actionY, w: half, h: actionHeight },
-    terminalUndo: { x: barX + half, y: actionY, w: barWidth - half, h: actionHeight },
+    // 终局只保留一个动作：再来一局。
+    terminalNewGame: { x: barX, y: actionY, w: barWidth, h: actionHeight },
   };
 }
 
@@ -114,7 +112,6 @@ export function pointInRect(rect, x, y) {
 export function hitTest(layout, x, y, terminal = false) {
   if (terminal) {
     if (pointInRect(layout.terminalNewGame, x, y)) return { type: 'new' };
-    if (pointInRect(layout.terminalUndo, x, y)) return { type: 'undo' };
   } else {
     if (pointInRect(layout.newGame, x, y)) return { type: 'new' };
     if (pointInRect(layout.resign, x, y)) return { type: 'resign' };
@@ -706,9 +703,9 @@ function drawBar(ctx, layout, view) {
   const resignEnabled = !terminal && view.match.plyCount > 0;
 
   const newRect = terminal ? layout.terminalNewGame : layout.newGame;
-  const undoRect = terminal ? layout.terminalUndo : layout.undo;
+  const undoRect = terminal ? null : layout.undo;
   const controlRects = terminal
-    ? { new: newRect, undo: undoRect }
+    ? { new: newRect }
     : { new: newRect, resign: layout.resign, undo: undoRect };
 
   ctx.save();
@@ -745,7 +742,7 @@ function drawBar(ctx, layout, view) {
   }
 
   const boundaries = terminal
-    ? [newRect.x + newRect.w]
+    ? []
     : [newRect.x + newRect.w, layout.resign.x + layout.resign.w];
   for (const boundary of boundaries) {
     ctx.strokeStyle = 'rgba(42, 39, 35, 0.16)';
@@ -763,7 +760,6 @@ function drawBar(ctx, layout, view) {
   const parts = terminal
     ? [
         { rect: newRect, ops: LUCIDE_PLUS, text: '再来一局', disabled: false, color: THEME.ink },
-        { rect: undoRect, ops: LUCIDE_UNDO, text: '悔棋', disabled: true, color: THEME.ink },
       ]
     : [
         { rect: newRect, ops: LUCIDE_PLUS, text: '新局', disabled: false, color: undoEnabled ? 'rgba(42, 39, 35, 0.72)' : THEME.ink },

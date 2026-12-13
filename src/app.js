@@ -396,7 +396,7 @@ export class App {
     const terminal = this.match.isOver;
     if (name === 'new') return terminal ? this.layout.terminalNewGame : this.layout.newGame;
     if (name === 'resign') return this.layout.resign;
-    if (name === 'undo') return terminal ? this.layout.terminalUndo : this.layout.undo;
+    if (name === 'undo') return terminal ? null : this.layout.undo;
     return null;
   }
 

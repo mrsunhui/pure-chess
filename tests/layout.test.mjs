@@ -12,8 +12,8 @@ test('手机：棋盘下方一条悬浮操作条', () => {
   assert.equal(layout.resign.w, layout.undo.w);
   assert.equal(layout.newGame.x + layout.newGame.w, layout.resign.x);
   assert.equal(layout.resign.x + layout.resign.w, layout.undo.x);
-  assert.equal(layout.terminalNewGame.w, layout.terminalUndo.w);
-  assert.equal(layout.terminalNewGame.x + layout.terminalNewGame.w, layout.terminalUndo.x);
+  assert.equal(layout.terminalNewGame.w, layout.bar.contentWidth);
+  assert.equal(layout.terminalNewGame.x, layout.bar.contentX);
   assert.equal(layout.newGame.y, layout.board.y + layout.board.size + 30);
   assert.equal(layout.bar.contentX, layout.newGame.x);
   assert.equal(layout.bar.contentWidth, layout.undo.x + layout.undo.w - layout.newGame.x);
@@ -38,7 +38,7 @@ test('320px 小屏：操作条不溢出', () => {
   assert.ok(layout.newGame.y + layout.newGame.h <= 568);
   assert.equal(hitTest(layout, layout.resign.x + 5, layout.resign.y + 5).type, 'resign');
   assert.equal(hitTest(layout, layout.terminalNewGame.x + 5, layout.terminalNewGame.y + 5, true).type, 'new');
-  assert.equal(hitTest(layout, layout.terminalUndo.x + 5, layout.terminalUndo.y + 5, true).type, 'undo');
+  assert.equal(hitTest(layout, layout.bar.contentX + layout.bar.contentWidth - 5, layout.terminalNewGame.y + 5, true).type, 'new');
 });
 
 test('终局卡在手机上 260，平板 300', async () => {
