@@ -61,38 +61,43 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 test('负局复盘不能把 level 推高', async () => {
   const app = makeApp(LOSS_FEN);
   app._finalizeGame();
-  const immediate = app.level;
+  const immediate = app.pendingLevel;
   assert.equal(app.placementGames, 1);
+  assert.equal(app.level, 4);
   await wait(1000);
   assert.ok(app.lastReview);
-  assert.ok(app.level <= immediate, `level ${app.level} > ${immediate}`);
+  assert.ok(app.pendingLevel <= immediate, `pending ${app.pendingLevel} > ${immediate}`);
+  assert.equal(app.level, 4);
 });
 
 test('胜局复盘可以继续上升，但不能下降', async () => {
   const app = makeApp(WIN_FEN);
   app._finalizeGame();
-  const immediate = app.level;
+  const immediate = app.pendingLevel;
   await wait(1000);
   assert.ok(app.lastReview);
-  assert.ok(app.level >= immediate, `level ${app.level} < ${immediate}`);
+  assert.ok(app.pendingLevel >= immediate, `pending ${app.pendingLevel} < ${immediate}`);
+  assert.equal(app.level, 4);
 });
 
 test('和局复盘不改变 level', async () => {
   const app = makeApp(DRAW_FEN);
   app._finalizeGame();
-  const immediate = app.level;
+  const immediate = app.pendingLevel;
   await wait(1000);
   assert.ok(app.lastReview);
-  assert.equal(app.level, immediate);
+  assert.equal(app.pendingLevel, immediate);
+  assert.equal(app.level, 4);
 });
 
 test('新对局会取消未完成的复盘，且不串 level', async () => {
   const app = makeApp(LOSS_FEN);
   app._finalizeGame();
-  const immediate = app.level;
+  const immediate = app.pendingLevel;
   app._reset();
   await wait(1000);
-  assert.equal(app.level, immediate);
+  assert.equal(app.pendingLevel, immediate);
+  assert.equal(app.level, 4);
   assert.equal(app.lastReview, null);
 });
 
@@ -112,19 +117,24 @@ test('3 胜 placement 复盘后落在对称目标', async () => {
     if (i < 2) app._reset();
   }
   assert.equal(app.placementGames, 3);
+  assert.equal(app.blockGames, 3);
+  assert.equal(app.level, 4);
+  assert.equal(app.pendingLevel, 5.4);
+  app._reset();
   assert.equal(app.level, 5.4);
 });
 
 test('重复 finalize 只结算一次，不重复复盘', async () => {
   const app = makeApp(LOSS_FEN);
   app._finalizeGame();
-  const level = app.level;
+  const level = app.pendingLevel;
   app._finalizeGame();
-  assert.equal(app.level, level);
+  assert.equal(app.pendingLevel, level);
   assert.equal(app.placementGames, 1);
   await wait(1000);
   assert.ok(app.lastReview);
   assert.equal(app.placementGames, 1);
+  assert.equal(app.level, 4);
 });
 
 test('损坏的本地档位数据不会让 App 构造失败', () => {
@@ -157,6 +167,11 @@ test('认输需要二次确认，并按负局更新 level', () => {
   assert.equal(app.confirmResign, false);
   assert.equal(app.match.isOver, true);
   assert.equal(app.match.result.kind, 'resign');
+  assert.ok(app.pendingLevel < 4);
+  assert.equal(app.level, 4);
+  // P1：单局结束只更新 pending，满 3 局 block 后才提交到引擎。
+  app.blockGames = 3;
+  app._reset();
   assert.ok(app.level < 4);
   app._cancelResignConfirm();
 });

@@ -37,6 +37,9 @@ const PLACEMENT_LOSSES_KEY = 'placementLosses';
 const PLACEMENT_DRAWS_KEY = 'placementDraws';
 const PLACEMENT_START_KEY = 'placementStart';
 const GAMES_KEY = 'gamesPlayed';
+const PENDING_LEVEL_KEY = 'pendingLevel';
+const BLOCK_GAMES_KEY = 'blockGames';
+const LEVEL_BLOCK_GAMES = 3;
 
 /**
  * 把平台、对局、AI、渲染粘在一起。
@@ -74,6 +77,11 @@ export class App {
     this.lastReview = null;
     this.gameFinalized = false;
     this.level = this._loadLevel();
+    this.pendingLevel = this._loadOptionalNumber(PENDING_LEVEL_KEY) ?? this.level;
+    this.blockGames = this._loadBlockGames();
+    // A completed block is committed before the next game starts.
+    // 已完成的 block 在下一局开始前提交；启动时也处理一次。
+    if (this.blockGames >= LEVEL_BLOCK_GAMES) this._commitLevelBlock();
     this.placementGames = this._loadPlacement();
     this.gamesPlayed = this._loadNumber(GAMES_KEY);
     this.placementWins = this._loadNumber(PLACEMENT_WINS_KEY);
@@ -81,6 +89,9 @@ export class App {
     this.placementDraws = this._loadNumber(PLACEMENT_DRAWS_KEY);
     this.placementStartLevel = this._loadOptionalNumber(PLACEMENT_START_KEY);
     this.engine.setLevel?.(this.level);
+    this.platform.storage?.set(LEVEL_KEY, this.level);
+    this.platform.storage?.set(PENDING_LEVEL_KEY, this.pendingLevel);
+    this.platform.storage?.set(BLOCK_GAMES_KEY, this.blockGames);
     this.error = null;
     this.running = false;
     this.dirty = true;
@@ -626,7 +637,21 @@ export class App {
     this._reset();
   }
 
+  /** 三局 block 结束后，才把 pendingLevel 应用到引擎；局中绝不调用。 */
+  _commitLevelBlock() {
+    if (this.blockGames < LEVEL_BLOCK_GAMES) return false;
+    this.level = clampLevel(this.pendingLevel);
+    this.pendingLevel = this.level;
+    this.blockGames = 0;
+    this.platform.storage?.set(LEVEL_KEY, this.level);
+    this.platform.storage?.set(PENDING_LEVEL_KEY, this.pendingLevel);
+    this.platform.storage?.set(BLOCK_GAMES_KEY, this.blockGames);
+    this.engine.setLevel?.(this.level);
+    return true;
+  }
+
   _reset() {
+    this._commitLevelBlock();
     this._hideVersion();
     this._cancelResignConfirm();
     this.terminalDismissed = false;
@@ -665,6 +690,12 @@ export class App {
     return Number.isFinite(value) && value > 0 ? Math.min(PLACEMENT_GAMES, Math.floor(value)) : 0;
   }
 
+  _loadBlockGames() {
+    const value = Number(this.platform.storage?.get(BLOCK_GAMES_KEY));
+    if (!Number.isFinite(value) || value < 0) return 0;
+    return Math.min(LEVEL_BLOCK_GAMES, Math.floor(value));
+  }
+
   _loadNumber(key) {
     const value = Number(this.platform.storage?.get(key));
     return Number.isFinite(value) && value >= 0 ? value : 0;
@@ -680,16 +711,15 @@ export class App {
   _finishPlacement(strength = 0.75) {
     if (this.placementStartLevel == null) return;
     const next = finishPlacementLevel(
-      this.level,
+      this.pendingLevel,
       this.placementStartLevel,
       this.placementWins,
       this.placementLosses,
       strength,
     );
-    if (next !== this.level) {
-      this.level = next;
-      this.platform.storage?.set(LEVEL_KEY, next);
-      this.engine.setLevel?.(next);
+    if (next !== this.pendingLevel) {
+      this.pendingLevel = next;
+      this.platform.storage?.set(PENDING_LEVEL_KEY, next);
     }
   }
 
@@ -740,18 +770,17 @@ export class App {
     const used = Math.abs(levelAtEnd - levelBeforeGame);
     const remaining = Math.max(0, cap - used);
     if (remaining <= 0) return;
-    const candidate = updateLevel(this.level, {
+    const candidate = updateLevel(this.pendingLevel, {
       acpl,
       outcome: 'draw',
       placement,
       provisional,
     });
-    const limited = clampLevel(this.level + Math.max(-remaining, Math.min(remaining, candidate - this.level)));
+    const limited = clampLevel(this.pendingLevel + Math.max(-remaining, Math.min(remaining, candidate - this.pendingLevel)));
     const next = constrainReviewLevel(limited, levelAtEnd, outcome);
-    if (next !== this.level) {
-      this.level = next;
-      this.platform.storage?.set(LEVEL_KEY, next);
-      this.engine.setLevel?.(next);
+    if (next !== this.pendingLevel) {
+      this.pendingLevel = next;
+      this.platform.storage?.set(PENDING_LEVEL_KEY, next);
     }
     // 第 3 局复盘可能把档位再次推高；placement 结束校正必须放在复盘之后。
     if (finishPlacementAfterReview) this._finishPlacement(1);
@@ -763,11 +792,11 @@ export class App {
     this.terminalDismissed = false;
     const placement = this.placementGames < PLACEMENT_GAMES;
     const provisional = !placement && this.gamesPlayed < PROVISIONAL_GAMES;
-    const levelBeforeGame = this.level;
+    const levelBeforeGame = this.pendingLevel;
     const outcome = outcomeFromResult(this.match.result);
     if (placement) {
       if (this.placementStartLevel == null) {
-        this.placementStartLevel = this.level;
+        this.placementStartLevel = this.pendingLevel;
         this.platform.storage?.set(PLACEMENT_START_KEY, this.placementStartLevel);
       }
       if (outcome === 'win') this.placementWins += 1;
@@ -777,27 +806,26 @@ export class App {
       this.platform.storage?.set(PLACEMENT_LOSSES_KEY, this.placementLosses);
       this.platform.storage?.set(PLACEMENT_DRAWS_KEY, this.placementDraws);
     }
-    const next = updateLevel(this.level, {
+    const next = updateLevel(this.pendingLevel, {
       acpl: null,
       outcome,
       placement,
       provisional,
     });
+    this.pendingLevel = next;
+    this.platform.storage?.set(PENDING_LEVEL_KEY, next);
     if (placement) {
       this.placementGames = Math.min(PLACEMENT_GAMES, this.placementGames + 1);
       this.platform.storage?.set(PLACEMENT_KEY, this.placementGames);
     }
     this.gamesPlayed += 1;
     this.platform.storage?.set(GAMES_KEY, this.gamesPlayed);
-    if (next !== this.level) {
-      this.level = next;
-      this.platform.storage?.set(LEVEL_KEY, next);
-      this.engine.setLevel?.(next);
-    }
+    this.blockGames += 1;
+    this.platform.storage?.set(BLOCK_GAMES_KEY, this.blockGames);
     if (placement && this.placementGames === PLACEMENT_GAMES) {
       this._finishPlacement();
     }
-    this._scheduleReview(placement, this.level, levelBeforeGame, placement && this.placementGames === PLACEMENT_GAMES, outcome, provisional);
+    this._scheduleReview(placement, this.pendingLevel, levelBeforeGame, placement && this.placementGames === PLACEMENT_GAMES, outcome, provisional);
   }
 
   _persist() {
