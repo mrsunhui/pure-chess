@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { findTacticalFloor } from '../src/core/tactical-floor.js';
+import { Match, PHASE } from '../src/core/match.js';
 
 function assertLegal(fen, move) {
   assert.ok(move, 'expected a tactical floor move');
@@ -59,4 +60,26 @@ test('返回的着法必须合法', () => {
   const fen = '7k/8/8/3Q4/8/8/8/K2r4 b - - 0 1';
   const move = findTacticalFloor(fen);
   assertLegal(fen, move);
+});
+
+test('Match 集成：玩家送马后，战术底线可被合法执行', () => {
+  const match = new Match('3r3k/8/8/8/8/2N5/8/K7 w - - 0 1');
+  assert.ok(match.move('c3', 'd5'));
+  const floor = findTacticalFloor(match.fen);
+  assert.deepEqual(floor, { from: 'd8', to: 'd5' });
+  const applied = match.applyAiMove(floor);
+  assert.equal(applied.type, 'move');
+  assert.equal(match.pieceAt('d5').type, 'r');
+  assert.equal(match.phase, PHASE.PLAYER);
+});
+
+test('Match 集成：玩家送车后，战术底线可被合法执行', () => {
+  const match = new Match('3q3k/8/8/8/8/8/8/K2R4 w - - 0 1');
+  assert.ok(match.move('d1', 'd4'));
+  const floor = findTacticalFloor(match.fen);
+  assert.deepEqual(floor, { from: 'd8', to: 'd4' });
+  const applied = match.applyAiMove(floor);
+  assert.equal(applied.type, 'move');
+  assert.equal(match.pieceAt('d4').type, 'q');
+  assert.equal(match.phase, PHASE.PLAYER);
 });
