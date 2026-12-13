@@ -39,11 +39,7 @@ if (hasEngine) {
 
 await build({
   absWorkingDir: ROOT,
-  // Debug entry loads the HUD; release entry never imports it.
-  // debug 入口加载 HUD；正式入口完全不引用它。
-  entryPoints: [
-    debug ? 'src/debug/wechat-debug-entry.js' : 'src/platform/wechat-entry.js',
-  ],
+  entryPoints: ['src/platform/wechat-entry.js'],
   outfile: OUT,
   bundle: true,
   format: 'iife',
